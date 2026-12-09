@@ -4,7 +4,7 @@
  * Everything here mirrors IBM's own code in the Mwave 2.24 DOS manager
  * (DOSXAPI.DLL segment 12) and the DOS power driver (MWDP0400.EXE).
  *
- *   BASE+0x0  control/status (16-bit)
+ *   BASE+0x0  control/status (16-bit)  [bit 15 = HALT, see mwload.c]
  *               bits 0-6  chip id (IBM's code accepts 0x21 and 0x29)
  *               bit  7    config mode: BASE+4 = config index, BASE+8 = config data
  *               bit  9    alternate run control on some chip types (unused here)

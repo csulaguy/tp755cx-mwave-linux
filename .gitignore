@@ -28,3 +28,4 @@ __pycache__/
 # logs pulled from the 755
 probe*.txt
 mem*.txt
+mwtools/mwload

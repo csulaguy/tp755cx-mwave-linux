@@ -3,6 +3,12 @@
 Supersedes the "Status" section of `docs/HANDOFF.md`.
 
 ## Working on hardware
+- **DSP OS boots (2026-12-09):** `loader/mwlink.py` places and relocates
+  MWOS2780 (code at I 0, PDSEG at D 0), `mwtools/mwload` writes it (0 verify
+  errors), clears control bit 15, and the OS runs: DONERT counts ~198k/s,
+  FMPTR/SYSDSPTR cycle through NRT/NRT2, ACTIVATE stays 0, no error words.
+- Control bit 15 is HALT (1 = stopped), not RUN. IBM's reset sequence leaves
+  the DSP reset and halted; clearing bit 15 starts it (DOSXAPI 12:0000).
 - DSP power-on via the BIOS/SMI path: `./mwprobe -v --on` returns CF=0, AH=00;
   chip id **0x29**; config regs 3/4/0x10 written (control reads `a029`).
 - DSP memory read/write through the ports: D-store and I-store test ok.

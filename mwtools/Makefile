@@ -2,7 +2,7 @@
 CC = gcc
 CFLAGS = -O2 -Wall
 
-all: mwprobe mwmem
+all: mwprobe mwmem mwload
 
 mwprobe: mwprobe.o mwbios.o
 	$(CC) -o $@ mwprobe.o mwbios.o
@@ -10,9 +10,13 @@ mwprobe: mwprobe.o mwbios.o
 mwmem: mwmem.o
 	$(CC) -o $@ mwmem.o
 
+mwload: mwload.o
+	$(CC) -o $@ mwload.o
+
 mwprobe.o: mwprobe.c mwhw.h mwbios.h mwcfg.h
 mwbios.o: mwbios.c mwbios.h
 mwmem.o: mwmem.c mwhw.h
+mwload.o: mwload.c mwhw.h
 
 clean:
-	rm -f *.o mwprobe mwmem
+	rm -f *.o mwprobe mwmem mwload
