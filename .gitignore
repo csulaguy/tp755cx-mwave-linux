@@ -1,0 +1,30 @@
+# IBM's files: binaries, microcode (.DSP), samples, disk images and
+# disassembly listings of IBM code. Never commit any of it.
+/ibm/
+*.exe
+*.EXE
+*.DSP
+*.dsp
+*.WAV
+*.wav
+*.img
+*.IMG
+*.LIB
+*.DLL
+*.DRV
+*.sf2
+*_disasm.txt
+
+# build output and packaging
+/dist/
+*.o
+mwtools/mwprobe
+mwtools/mwmem
+analysis/x86dos
+*.tar.gz
+*.zip
+__pycache__/
+
+# logs pulled from the 755
+probe*.txt
+mem*.txt

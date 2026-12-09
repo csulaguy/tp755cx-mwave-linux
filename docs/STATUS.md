@@ -1,0 +1,37 @@
+# Mwave on the 755CX: status (2026-12-09)
+
+Supersedes the "Status" section of `docs/HANDOFF.md`.
+
+## Working on hardware
+- DSP power-on via the BIOS/SMI path: `./mwprobe -v --on` returns CF=0, AH=00;
+  chip id **0x29**; config regs 3/4/0x10 written (control reads `a029`).
+- DSP memory read/write through the ports: D-store and I-store test ok.
+  **D-store 32768 words, I-store 32768 words** (24-bit instructions).
+
+## Bugs fixed in `mwtools/mwbios.c` (handoff's `mwtools-smi` never worked)
+1. The top-level `__asm__` switched to `.text` without `.previous`, so gcc put
+   `mwbios_verbose` in `.text`: the first write segfaulted.
+2. A byte OUT zeroed AH: the SMI handler must see AX=5380.
+3. `out imm8` wrote its port into DX and back into the BIOS registers. That
+   wiped DH=15h (read from CMOS 0xFF), so the SMI OUT went to 00EE.
+4. Flags set by the SMI handler are now passed back to the BIOS code.
+
+`mwprobe` also prints AH as the status (IBM ignores CF), and shows the DSP
+state even when the call fails.
+
+## What the BIOS does for CX=1101 (from probe4.txt)
+CMOS FF/FE -> SMI port 15EE; `out dx,al` with AX=5380 BX=4901 CX=0000;
+the handler returns AH=00; then the BIOS writes port 94h (F7).
+
+## Layout
+- `mwtools/`: our code (edit here). `dist/mwtools-smi2.tar.gz`: packaged.
+- `bin/tn755.py 'cmd' ...`: runs commands on the 755 as root over telnet.
+- On the 755: `/root/mw2/mwtools` (new build + probe4.txt, mem2.txt).
+  The old build and logs are in `/home/USER/mwtools`.
+- Push to the 755: `python3 -m http.server 8765 --bind DEV_PC_IP --directory dist`,
+  then `wget` from the 755.
+
+## Next
+Reverse-engineer DOSXAPI `dspInit`: load order MWOS2780 + INIX0430 + MWBI0401,
+placement, symbol resolution, and the boot handshake (DONEINIT). Then
+STP22S -> INT2244 -> CDDAC playback.
