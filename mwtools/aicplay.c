@@ -7,7 +7,7 @@
  * running already (mwplay or test.sh boots it).
  *
  *   aicplay BASE [--phase 0|1] [--tone HZ] [--seconds N] [--vol PCT]
- *           [--capture FILE] [--probe] [FILE.WAV]
+ *           [--square] [--amp N] [--capture FILE] [--probe] [FILE.WAV]
  *
  * --capture writes the in-slots (the analog loopback) as raw s16le 9600 Hz.
  */
@@ -30,7 +30,8 @@ static volatile int stop;
 static void onsig(int s) { (void)s; stop = 1; }
 
 static short *pcm; static long npcm, pos;
-static double tone_hz, gain = 1.0, phase;
+static double tone_hz, gain = 1.0, phase, amp = 12000;
+static int square;
 
 static int load_wav(const char *fn)
 {
@@ -94,7 +95,7 @@ static int next_sample(short *v)
 {
 	double x;
 	if (tone_hz) {
-		x = 12000 * sin(phase);
+		x = square ? (sin(phase) >= 0 ? amp : -amp) : amp * sin(phase);
 		phase += 2 * M_PI * tone_hz / RATE;
 	} else {
 		if (pos >= npcm) return 0;
@@ -128,6 +129,8 @@ int main(int argc, char **argv)
 		else if (!strcmp(argv[i], "--vol") && i + 1 < argc) gain = atof(argv[++i]) / 100;
 		else if (!strcmp(argv[i], "--capture") && i + 1 < argc) capfn = argv[++i];
 		else if (!strcmp(argv[i], "--probe")) probe = 1;
+		else if (!strcmp(argv[i], "--square")) square = 1;
+		else if (!strcmp(argv[i], "--amp") && i + 1 < argc) amp = atof(argv[++i]);
 		else wav = argv[i];
 	}
 	if (iopl(3)) { perror("iopl"); return 1; }

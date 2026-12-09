@@ -32,12 +32,14 @@ for note, beats in tune:
     f = N[note]
     for i in range(n):
         t = i / RATE
-        env = min(1.0, t / 0.015) * math.exp(-1.8 * t) * min(1.0, (n - i) / (RATE * 0.03))
+        env = min(1.0, t / 0.015) * (0.6 + 0.4 * math.exp(-3 * t)) * min(1.0, (n - i) / (RATE * 0.03))
         v = 0.0
         if f:
             v = (math.sin(2 * math.pi * f * t) + 0.45 * math.sin(4 * math.pi * f * t)
                  + 0.2 * math.sin(6 * math.pi * f * t))
-        out.append(int(9500 * env * v))
+        out.append(env * v)
+peak = max(abs(s) for s in out) or 1
+out = [int(30000 * s / peak) for s in out]
 w = wave.open(sys.argv[1], "wb")
 w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE)
 w.writeframes(b"".join(struct.pack("<h", max(-32767, min(32767, s))) for s in out))
