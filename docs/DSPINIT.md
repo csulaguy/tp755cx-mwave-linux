@@ -211,3 +211,15 @@ ISPPCR3 bit 3. mwtools/test2.sh steps through these by hand while a tone plays.
   written there comes back AC-coupled on the in slots (analog loopback). So
   AIC1 is a live analog path and a built-in way to measure output.
 - DACADD/ADCADD read 00FF/0000 from the host whatever happens: not usable.
+
+### Sound! AIC1 streaming (aicplay)
+Heard on the 755CX speaker: a waveform looped in AIC1BUF out-slots (STEP 1
+and 3 of test3.sh; it faded when PIOPORT bit 4 / ISPPCR2 power bits were
+changed, so leave those alone). AIC1 runs at 9600 Hz. AICINT1+6 is a sample
+counter; the codec's buffer position is (counter - 3) mod 64 (measured by
+marking the in-slots and watching the DMA overwrite them). aicplay busy-polls
+the counter and refills the 32-pair half that is not playing (3.3 ms per
+half). A loopback capture of a 440 Hz tone shows no refill glitches.
+test.sh = boot (mwplay --no-task) + aicplay.
+Next: a DSP-side feeder (TAIO000's PTR_PUTS virtual GPC list, or our own
+task) so the host doesn't have to busy-poll.

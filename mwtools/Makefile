@@ -2,7 +2,7 @@
 CC = gcc
 CFLAGS = -O2 -Wall
 
-all: mwprobe mwmem mwload mwplay mwpeek
+all: mwprobe mwmem mwload mwplay mwpeek aicplay
 
 mwprobe: mwprobe.o mwbios.o
 	$(CC) -o $@ mwprobe.o mwbios.o
@@ -19,12 +19,16 @@ mwpeek: mwpeek.o
 mwplay: mwplay.o
 	$(CC) -o $@ mwplay.o -lm
 
+aicplay: aicplay.o
+	$(CC) -o $@ aicplay.o -lm
+
 mwprobe.o: mwprobe.c mwhw.h mwbios.h mwcfg.h
 mwbios.o: mwbios.c mwbios.h
 mwmem.o: mwmem.c mwhw.h
 mwload.o: mwload.c mwhw.h
 mwplay.o: mwplay.c mwhw.h
 mwpeek.o: mwpeek.c mwhw.h
+aicplay.o: aicplay.c mwhw.h
 
 clean:
-	rm -f *.o mwprobe mwmem mwload mwplay mwpeek
+	rm -f *.o mwprobe mwmem mwload mwplay mwpeek aicplay
