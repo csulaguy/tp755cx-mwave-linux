@@ -41,3 +41,20 @@ the handler returns AH=00; then the BIOS writes port 94h (F7).
 Reverse-engineer DOSXAPI `dspInit`: load order MWOS2780 + INIX0430 + MWBI0401,
 placement, symbol resolution, and the boot handshake (DONEINIT). Then
 STP22S -> INT2244 -> CDDAC playback.
+
+## Milestone: dspInit equivalent works (INIX0430 runs, DONEINIT set)
+
+- Task control block (TCB): 8 words just below each task's DDS (manager 26:0000):
+  +0/+2 cycles+2 (u32), +4 alt entry, +6 standby entry, +8 active entry,
+  +A OS return (FMRTN/AFMRTN/NRTM1RTN/NRTM2RTN by task type = thdr byte 0),
+  +C list link (next task's DDS), +E current entry. The OS walks lists of DDS
+  pointers: SYSRTN does r3=[dds-6], r0=[dds-4], jump r3; NRTM1RTN does
+  r3=[dds-2], SYSDSPTR=r0, jump r3.
+- NRT list insert (35:0301): link = [head]; [head] = dds. NRT1FTCB (byte 0x626)
+  and NRT2FTCB (0x60a) are themselves link fields of OS pseudo-TCBs.
+- Code relocation class 2 is PC-relative (opcode 64/66/67 jumps, 05-07,
+  14-17); class 1 absolute. Getting this wrong sent INIX into empty I-store,
+  which wrapped to vector 0 -> ERRIDENT |= 0x200 and a hang.
+- `mwload 0x4e30 osinit.img --run --link 626,cfa` on the 755: DONEINIT=0004,
+  DONERT counting, AIC1/AIC2/CD interrupt blocks live, no errors.
+- analysis/dsplist.py lists DSP code with symbolic relocations.

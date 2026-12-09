@@ -3,7 +3,12 @@
  * verify it, and optionally start the DSP and watch D-store words.
  *
  *   mwload BASE IMAGE [--run] [--watch ADDR[,ADDR...]] [--samples N] [--ms N]
- *          [--halt-after]
+ *          [--halt-after] [--link HEAD,DDS ...]
+ *
+ * --link HEAD,DDS (hex BYTE addresses, as in the mwlink map): after start,
+ * wait for DONERT to tick, then put the task whose data segment is at DDS on
+ * the OS task list whose head is at HEAD, the way DOSXAPI 35:0301 does:
+ * TCB link (DDS-4) = old head; head = DDS.
  *
  *   ADDR is a D-store WORD address (hex ok).  Default: 3 samples, 100 ms apart.
  *
@@ -42,13 +47,16 @@ static void ibm_stop(unsigned short base)
 	outw(inw(base) | 0x8000, base);
 }
 
+#define DONERT_W 0x00af		/* OS DONERT counter, word address */
+
 static unsigned short rd16(FILE *f) { int a = fgetc(f), b = fgetc(f); return (unsigned short)(a | (b << 8)); }
 static unsigned long rd32(FILE *f) { unsigned long a = rd16(f); return a | ((unsigned long)rd16(f) << 16); }
 
 int main(int argc, char **argv)
 {
 	unsigned short base, c, n, addr, nrec, watch[MAXW];
-	int run = 0, halt_after = 0, samples = 3, ms = 100, nwatch = 0, i, j, k, bad = 0;
+	unsigned short lhead[MAXW], ldds[MAXW];
+	int run = 0, halt_after = 0, samples = 3, ms = 100, nwatch = 0, nlink = 0, i, j, k, bad = 0;
 	unsigned long total = 0;
 	FILE *f;
 	char magic[4];
@@ -63,6 +71,12 @@ int main(int argc, char **argv)
 		else if (!strcmp(argv[i], "--halt-after")) halt_after = 1;
 		else if (!strcmp(argv[i], "--samples") && i + 1 < argc) samples = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "--ms") && i + 1 < argc) ms = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "--link") && i + 1 < argc && nlink < MAXW) {
+			char *p = argv[++i];
+			lhead[nlink] = strtoul(p, &p, 16);
+			if (*p == ',') p++;
+			ldds[nlink++] = strtoul(p, &p, 16);
+		}
 		else if (!strcmp(argv[i], "--watch") && i + 1 < argc) {
 			char *p = argv[++i];
 			while (*p && nwatch < MAXW) {
@@ -126,6 +140,22 @@ int main(int argc, char **argv)
 
 	ibm_start(base);
 	printf("started: control %04x\n", mw_ctrl(base));
+	if (nlink) {
+		unsigned short d0, d1, old;
+		mw_dread(base, DONERT_W, &d0, 1);
+		for (i = 0; i < 100; i++) {
+			usleep(1000);
+			mw_dread(base, DONERT_W, &d1, 1);
+			if (d1 != d0) break;
+		}
+		printf("DONERT %04x -> %04x%s\n", d0, d1, d1 == d0 ? " (OS NOT RUNNING, no link)" : "");
+		if (d1 != d0) for (j = 0; j < nlink; j++) {
+			mw_dread(base, lhead[j] / 2, &old, 1);
+			mw_dwrite(base, (ldds[j] - 4) / 2, &old, 1);
+			mw_dwrite(base, lhead[j] / 2, &ldds[j], 1);
+			printf("linked DDS %04x at head %04x (was %04x)\n", ldds[j], lhead[j], old);
+		}
+	}
 	for (i = 0; i < samples; i++) {
 		usleep(ms * 1000);
 		printf("t+%dms ctl=%04x:", (i + 1) * ms, mw_ctrl(base));

@@ -21,7 +21,11 @@ import sys
 
 from mwdsp import Module
 
+# Code relocation class 1 = absolute, 2 = PC-relative (target - own address).
 FIELD_MASK = {0: 0xFFFF, 1: 0xFFFE, 2: 0x1FFE, 3: 0x0FFF}
+TCB_BYTES = 16                  # task control block, just below each task's DDS
+RTN_LABEL = {0: "FMRTN", 1: "AFMRTN", 2: "NRTM1RTN", 3: "NRTM2RTN"}
+LIST_HEAD = {2: "NRT1FTCB", 3: "NRT2FTCB"}
 ABS = 0x40000
 
 
@@ -42,7 +46,8 @@ class Linker:
         self.dstore = {}         # word -> u16
         self.log = []
 
-    def alloc(self, seg):
+    def alloc(self, seg, extra=0):
+        """extra = bytes reserved just below the (aligned) data segment."""
         al = max(seg.align, 1)
         if seg.kind == "code":
             a = (self.inext + al - 1) // al * al
@@ -51,7 +56,7 @@ class Linker:
                 raise SystemExit("out of I-store placing %s" % seg.name)
             return a
         al *= 2
-        a = (self.dnext + al - 1) // al * al
+        a = (self.dnext + extra + al - 1) // al * al
         self.dnext = a + seg.size * 2
         if self.dnext > self.dbytes:
             raise SystemExit("out of D-store placing %s" % seg.name)
@@ -61,10 +66,11 @@ class Linker:
         m = Module(fn)
         p = Placed(m)
         segs = [s for s in m.segs if s.kind == "code"] + [s for s in m.segs if s.kind == "data"]
+        ddsnames = set(d for t in m.tasks for d in t.dds[:1])
         for s in segs:
             if s.is_equ or s.size == 0:
                 continue
-            p.base[s.name] = self.alloc(s)
+            p.base[s.name] = self.alloc(s, TCB_BYTES if s.name in ddsnames else 0)
         # local symbol table
         local = {}
         for s in m.segs:
@@ -95,6 +101,8 @@ class Linker:
             for r in s.relocs:
                 val = resolve(r, None)
                 if s.kind == "code":
+                    if r.cls == 2:                # PC-relative (jumps 64/66/67, 05-07, 14-17)
+                        val -= p.base[s.name] + r.loc
                     w = img.get(r.loc)
                     if w is None:
                         raise SystemExit("%s %s: reloc outside image @%x" % (m.file, s.name, r.loc))
@@ -103,7 +111,9 @@ class Linker:
                     if op & mask & ~(0 if r.field else 0):
                         pass
                     new = (op & mask) + val
-                    if new & ~mask & 0xFFFF or new > 0xFFFF:
+                    if r.cls == 2:
+                        new &= mask
+                    elif new & ~mask & 0xFFFF or new > 0xFFFF:
                         self.log.append("WARN %s %s @%04x: value %x overflows field %d" %
                                         (m.name, s.name, r.loc, new, r.field))
                     op = (op & ~mask & 0xFFFF) | (new & mask)
@@ -121,8 +131,42 @@ class Linker:
                     self.dstore[b // 2 + k] = v
         for n, kv in local.items():
             self.globals.setdefault(n, kv)
+        p.tasks = [self.build_tcb(p, t) for t in m.tasks]
         self.modules.append(p)
         return p
+
+    def label(self, p, seglab):
+        """(segment, label) -> I address, label looked up in the module."""
+        if not seglab:
+            return 0
+        seg, lab = seglab
+        if lab and lab in p.local:
+            return p.local[lab][1]
+        return p.base[seg]
+
+    def sym(self, name, cur=None):
+        for p in self.modules + [cur]:
+            if name in p.local:
+                return p.local[name][1]
+        raise SystemExit("OS symbol %s not found" % name)
+
+    def build_tcb(self, p, t):
+        """Write the 8-word TCB the manager builds in 26:0000:
+        +0/+2 cycles+2 (u32), +4 alt entry, +6 standby entry, +8 active entry,
+        +A OS return (FMRTN..NRTM2RTN by type), +C list link, +E current entry."""
+        rest = t.thdr_rest
+        ttype = rest[0]
+        cycles = struct.unpack_from("<I", rest, 4)[0] + 2
+        dds = p.base[t.dds[0]]
+        stnd, actv = self.label(p, t.stnd), self.label(p, t.actv)
+        rtn = self.sym(RTN_LABEL[ttype], p)
+        words = [cycles & 0xFFFF, cycles >> 16, 0, stnd, actv, rtn, 0, stnd]
+        tw = (dds - TCB_BYTES) // 2
+        for i, w in enumerate(words):
+            self.dstore[tw + i] = w
+        head = self.sym(LIST_HEAD[ttype], p) if ttype in LIST_HEAD else None
+        return dict(name=t.name, type=ttype, fm=t.fm, dds=dds, tcb=dds - TCB_BYTES,
+                    stnd=stnd, actv=actv, head=head, cycles=cycles)
 
     def write(self, out):
         recs = []
@@ -153,6 +197,10 @@ class Linker:
                             f.write("  I %04x-%04x  %s\n" % (b, b + s.size - 1, s.name))
                         else:
                             f.write("  D %04x-%04x  %s  (bytes %04x)\n" % (b // 2, b // 2 + s.size - 1, s.name, b))
+                for t in p.tasks:
+                    f.write("  task %-9s type %d fm %-6s TCB byte %04x DDS byte %04x stnd I %04x actv I %04x%s\n"
+                            % (t["name"], t["type"], t["fm"] or "-", t["tcb"], t["dds"], t["stnd"], t["actv"],
+                               "  list head byte %04x" % t["head"] if t["head"] is not None else ""))
                 for n, (k, v) in sorted(p.local.items(), key=lambda x: (x[1][0], x[1][1])):
                     if k == "data":
                         f.write("    %-10s D %04x (byte %04x)\n" % (n, v // 2, v))
