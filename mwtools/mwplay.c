@@ -15,7 +15,7 @@
  *  3. install the CDDAC frame manager: build its 0x26-word block, then
  *     ACTLIST = block, ACTIVATE = 1, wait for ACTIVATE = 0
  *  4. point CDDAC000's input list (FIRSTDAC) at our virtual GPC:
- *     NEXT 0, MUTE 0, DPTR = ring buffer, SIZE = ring size in bytes
+ *     NEXT 0, MUTE 0x7fff (Q15 gain), DPTR = ring buffer, SIZE (ignored)
  *  5. set CDDAC000's TCB current entry to MAIN and link it on the frame
  *     manager's task list (block + 0x18)
  *  6. keep the ring ahead of the DSP's read pointer (VGPC DPTR)
@@ -24,11 +24,13 @@
  * takes word addresses.
  */
 #include <stdio.h>
+#include <sys/time.h>
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
 #include <unistd.h>
 #include <signal.h>
+#include <sched.h>
 #include <sys/io.h>
 #include "mwhw.h"
 
@@ -239,7 +241,8 @@ static int next_frame(short *L, short *R)
 
 int main(int argc, char **argv)
 {
-	unsigned long ring, ringsz, vgpc, fmcd, dds, tcb, w;
+	unsigned long ring, ringsz, vgpc, fmcd, dds, tcb, w, half, wraps = 0, overruns = 0;
+	int tn = 0;
 	unsigned short c, d0, fb[38];
 	int i, seconds = 0, done = 0, tail = 0, verbose = 1;
 	const char *wavfn = 0;
@@ -298,9 +301,10 @@ int main(int argc, char **argv)
 			mw_dwrite(base, (ring + w) / 2, z, 256);
 	}
 	dwr(vgpc + 0, 0);			/* NEXTVGPC */
-	dwr(vgpc + 2, 0);			/* MUTEVGPC */
+	dwr(vgpc + 2, 0x7fff);			/* MUTEVGPC: a Q15 gain, not a flag (0 = silent) */
 	dwr(vgpc + 4, (unsigned short)ring);	/* DPTRVGPC */
-	dwr(vgpc + 6, (unsigned short)ringsz);	/* SIZEVGPC (bytes) */
+	dwr(vgpc + 6, getenv("MWSIZE") ? (unsigned short)strtol(getenv("MWSIZE"), 0, 0)
+	                               : (unsigned short)ringsz);	/* SIZEVGPC */
 	if (!no_vgpc)
 		dwr(sym("MWBI0401.FIRSTDAC"), (unsigned short)vgpc);
 	health("vgpc");
@@ -349,17 +353,42 @@ int main(int argc, char **argv)
 	/* 6. stream */
 	signal(SIGINT, onsig);
 	signal(SIGTERM, onsig);
-	w = ring;			/* host write pointer (byte address) */
+	/* CDDAC000 never wraps DPTR (it ignores SIZEVGPC and just adds 128 bytes
+	   a frame), so the reservation is two halves: the ring and a mirror of
+	   it. Every sample goes to both; when DPTR enters the mirror the host
+	   pulls it back by half. A pull-back lost to a race with the DSP's own
+	   update only means the DSP keeps reading identical mirror data until
+	   the next poll. */
+	{
+		/* the mirror covers ~90 ms; keep telnetd and friends from
+		   starving the feeder (the loop always sleeps, so FIFO is safe) */
+		struct sched_param sp;
+		sp.sched_priority = 50;
+		if (sched_setscheduler(0, SCHED_FIFO, &sp))
+			perror("sched_setscheduler");
+	}
+	half = ringsz / 2;
+	w = 0;				/* host write offset in the ring (bytes) */
 	while (!stop) {
 		unsigned short dptr = drd(vgpc + 4);
-		long freeb = ((long)dptr - (long)w - 4 + (long)ringsz) % (long)ringsz;
+		long pos = (long)dptr - (long)ring, freeb;
 		unsigned short buf[512];
 		int n = 0;
-		if (dptr < ring || dptr >= ring + ringsz) {
-			printf("DPTR %04x outside the ring, stopping\n", dptr);
-			break;
+		if (getenv("MWTRACE") && tn < atoi(getenv("MWTRACE")))
+			printf("trace %3d dptr %04x w %04lx\n", tn++, dptr, w);
+		if (pos < 0 || pos >= (long)ringsz) {
+			/* overran the mirror (host stalled): resync, one glitch */
+			pos = (((long)dptr - (long)ring) & 0xffff) % (long)half;
+			dwr(vgpc + 4, (unsigned short)(ring + pos));
+			overruns++;
+		} else
+		if (pos >= (long)half) {
+			pos -= half;
+			dwr(vgpc + 4, (unsigned short)(ring + pos));
+			wraps++;
 		}
-		while (freeb >= 4 && n < 512) {
+		freeb = (pos - (long)w - 4 + (long)half) % (long)half;
+		while (freeb >= 4) {
 			short L, R;
 			if (done || !next_frame(&L, &R)) {
 				done = 1;
@@ -370,30 +399,34 @@ int main(int argc, char **argv)
 			buf[n++] = (unsigned short)R;
 			freeb -= 4;
 			frames++;
-			/* write out at the ring end or when the buffer is full */
-			if (w + n * 2 >= ring + ringsz || n == 512) {
-				mw_dwrite(base, w / 2, buf, n);
+			if (w + n * 2 >= half || n == 512 || freeb < 4) {
+				mw_dwrite(base, (ring + w) / 2, buf, n);
+				mw_dwrite(base, (ring + half + w) / 2, buf, n);
 				w += n * 2;
-				if (w >= ring + ringsz) w = ring;
+				if (w >= half) w = 0;
 				n = 0;
 			}
 		}
-		if (n) {
-			mw_dwrite(base, w / 2, buf, n);
-			w += n * 2;
-			if (w >= ring + ringsz) w = ring;
-		}
-		if (done && tail >= (int)ringsz) break;
+		if (done && tail >= (int)half) break;
 		if (seconds && frames >= (unsigned long)seconds * 44100) done = 1;
-		usleep(10000);
-		if (verbose && ++ticks % 50 == 0)
-			printf("dptr %04x w %04lx  DONERT %04x ERRIDENT %04x  DACBUF %04x %04x\n",
-			       dptr, w, drd(sym("DONERT")), drd(sym("ERRIDENT")),
-			       drd(sym("CDDACBUF")), drd(sym("CDDACBUF") + 2));
+		usleep(5000);
+		if (verbose && ++ticks % 100 == 0)
+		{
+			unsigned short db[64];
+			int k, peak = 0;
+			mw_dread(base, sym("CDDACBUF") / 2, db, 64);
+			for (k = 0; k < 64; k++) {
+				int v = (short)db[k];
+				if (v < 0) v = -v;
+				if (v > peak) peak = v;
+			}
+			printf("dptr %04x w %04lx wraps %lu overruns %lu DONERT %04x ERRIDENT %04x DACBUF peak %d\n",
+			       dptr, w, wraps, overruns, drd(sym("DONERT")), drd(sym("ERRIDENT")), peak);
+		}
 	}
 
 	/* leave the DSP running, silent: empty CDDAC000's input list */
 	dwr(sym("MWBI0401.FIRSTDAC"), 0);
-	printf("done, %lu frames written\n", frames);
+	printf("done, %lu frames written, %lu wraps, %lu overruns\n", frames, wraps, overruns);
 	return 0;
 }

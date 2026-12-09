@@ -71,3 +71,11 @@ SYSTMP is fixed in mwlink.py; the next attempt after the reset is:
     mwprobe --on
     mwplay 0x4e30 /root/mw2/play.img /root/mw2/play.sym --tone 440 --seconds 3
     mwplay 0x4e30 /root/mw2/play.img /root/mw2/play.sym FILE.WAV
+
+## 2026-12-09: audio reaches the DAC buffer
+
+After a reboot of the 755 the codec came back; INIX0430 completes, the CDDAC
+frame manager installs, CDDAC000 runs, and mwplay streams a WAV through a
+virtual GPC into CDDACBUF (verified by reading the mixed samples back). Not
+yet confirmed by ear. `tools/danube.py` synthesizes a Blue Danube snippet
+(like IBM's boot test) for that.

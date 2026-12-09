@@ -170,9 +170,15 @@ the pointer/control block in the segment, +10 rate, +14/+16 frame sizes,
 +20 protocol, +22 u32, +26 u32 control block size in words.
 CDDAC000 (BIOS) has one virtual input, CDDAC_INPUT, at PDSEG.6+4 = FIRSTDAC:
 a pointer to a list of 4-word virtual GPCs: NEXTVGPC, MUTEVGPC, DPTRVGPC (read
-pointer, byte address), SIZEVGPC (ring size in BYTES). The manager builds it
-with DPTR = 0xFFFF until connected. CDDAC000 mixes every VGPC on the list into
-the DAC buffer, 64 words (32 stereo frames) per frame.
+pointer, byte address), SIZEVGPC. CDDAC000 mixes every VGPC on the list into
+CDDACBUF (byte 0x200), 64 words (32 stereo frames) per frame, measured on
+the 755:
+- MUTEVGPC is a Q15 gain, not a flag: 0 = silent, 0x7FFF = unity.
+- DPTR advances 128 bytes a frame (176400 bytes/s) and is NEVER wrapped by
+  CDDAC000: SIZEVGPC is ignored (tried bytes, words, size-1, negatives). The
+  wrap must be the job of whatever feeds the VGPC. mwplay uses a ring plus a
+  mirror copy and pulls DPTR back by one ring length from the host.
+- DACGAINL/DACGAINR (DDS +0/+2) default to 0x7FFF.
 
 ### INIX0430 on the 755CX
 Reaches the hardware jump table at CARDINIT+3E and takes case CARDINIT+56:
