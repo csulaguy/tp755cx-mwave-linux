@@ -91,3 +91,14 @@ MEIO_CMD = 2, which sets the analog switch banks (CDC16CW3 = 00FF).
 Without the switch banks the only sound is faint leakage from AIC1.
 
 Next: DSP-side WAV feeding without the mirror trick, MIDI, then drivers.
+
+## Plan: FM (OPL) then wavetable
+
+IBM's module graphs are plain-text scripts in MWGAMES/DIR/*.SCR (SBPRO.SCR:
+loadmodule / connectgpc / connectITCB / wds / activate). SB emulation is pure
+DSP: SBPBIOS has no host-side externals (OS + ISPSTAT/ISPPCR3, the ISA slave
+decode). Plan: a script runner in our loader (GPC connection, ITCB, wds,
+activate), run SBPRO.SCR, then drive OPL ports 0x388 from Linux (OSS opl3 /
+any Adlib player) or write the OPL register stream into FMCALC_INPUT directly.
+Demo songs: MIDI32/WIN/BLUES1.MID, JAZZ1.MID. Wavetable: MIDI32/DIR/SYN22K.DSP
+(pulls samples by DMA: DMARQST/SDMARQST).
