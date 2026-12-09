@@ -187,7 +187,9 @@ int main(int argc, char **argv)
 		for (i = 0; i < 64; i += 2) {
 			short v = 0;
 			if (!done && !next_sample(&v)) done = 1;
-			buf[i] = (unsigned short)v;
+			/* D1-D0 of an AIC DAC word are control bits (11 = send the
+			   AIC1SD secondary word): keep them 00 */
+			buf[i] = (unsigned short)v & 0xfffc;
 		}
 		mw_dwrite(base, BUFW + other * 64, buf, 64);
 		frames++;

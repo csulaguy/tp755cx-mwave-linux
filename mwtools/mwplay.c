@@ -242,7 +242,8 @@ static int next_frame(short *L, short *R)
 int main(int argc, char **argv)
 {
 	unsigned long ring, ringsz, vgpc, fmcd, dds, tcb, w, half, wraps = 0, overruns = 0;
-	int tn = 0;
+	int tn = 0, meio = 0;
+	unsigned short switch_lo = 0, switch_hi = 0;
 	unsigned short c, d0, fb[38];
 	int i, seconds = 0, done = 0, tail = 0, verbose = 1;
 	const char *wavfn = 0;
@@ -263,6 +264,13 @@ int main(int argc, char **argv)
 		else if (!strcmp(argv[i], "-q")) verbose = 0;
 		else if (!strcmp(argv[i], "--no-task")) no_task = 1;
 		else if (!strcmp(argv[i], "--no-vgpc")) no_vgpc = 1;
+		else if (!strcmp(argv[i], "--meio") && i + 1 < argc) {
+			meio = 1;
+			if (sscanf(argv[++i], "%hx,%hx", &switch_lo, &switch_hi) != 2) {
+				fprintf(stderr, "--meio LO,HI (hex MEIODATA words, e.g. 0000,00ff)\n");
+				return 1;
+			}
+		}
 		else if (argv[i][0] != '-') wavfn = argv[i];
 		else { fprintf(stderr, "bad option %s\n", argv[i]); return 1; }
 	}
@@ -332,6 +340,41 @@ int main(int argc, char **argv)
 	for (i = 0; i < 8; i++) printf(" %04x", drd(sym("CDINT") + 2 * i));
 	printf("\n");
 	if (health("fm installed")) return 1;
+
+	/* 3b. like IBM's SBMEIO scripts for the ThinkPad 755: MEIO on the AIC1
+	   frame manager, codec power-up (CD_Request), switch banks (MEIO cmd 2) */
+	if (meio) {
+		unsigned long fma = sym("RES.FM.AIC1"), md;
+		memset(fb, 0, sizeof fb);
+		fb[0x06 / 2] = sym("AICINT1");
+		fb[0x12 / 2] = 32;
+		fb[0x14 / 2] = 0x0012;		/* hi(32/32 * 0x12c000), 9600 Hz */
+		fb[0x16 / 2] = sym("SCHEDLER");
+		fb[0x1a / 2] = sym("FM");
+		mw_dwrite(base, fma / 2, fb, 38);
+		dwr(sym("ACTLIST"), fma);
+		dwr(sym("ACTIVATE"), 1);
+		if (wait_for(sym("ACTIVATE"), 0, 1000)) { printf("AIC1 frame manager install not acknowledged\n"); return 1; }
+		dds = sym("TASK.MEIO.dds");
+		tcb = sym("TASK.MEIO.tcb");
+		dwr(tcb + 0x0e, sym("TASK.MEIO.actv"));
+		dwr(tcb + 0x0c, drd(fma + 0x18));
+		dwr(fma + 0x18, dds);
+		if (health("meio linked")) return 1;
+		dwr(sym("MEIO0430.CD_Request"), 0xffff);
+		if (wait_for(sym("MEIO0430.CD_State"), 9, 2000)) {
+			printf("MEIO: CD_State %04x, not 9\n", drd(sym("MEIO0430.CD_State")));
+			return 1;
+		}
+		md = sym("MEIO0430.MEIODATA");
+		dwr(md, switch_lo);
+		dwr(md + 2, switch_hi);
+		dwr(sym("MEIO0430.MEIO_CMD"), 2);
+		if (wait_for(sym("MEIO0430.MEIO_CMD"), 0, 1000)) { printf("MEIO cmd 2 not taken\n"); return 1; }
+		printf("MEIO: codec up, switch banks %04x %04x (CW3 %04x CW4 %04x PIOPORT %04x ISPPCR2 %04x ISPPCR3 %04x)\n",
+		       switch_lo, switch_hi, drd(sym("CDC16CW3")), drd(sym("CDC16CW4")), drd(sym("PIOPORT")),
+		       drd(sym("ISPPCR2")), drd(sym("ISPPCR3")));
+	}
 	if (no_task) return 0;
 
 	/* 5. CDDAC000 active on the frame manager */

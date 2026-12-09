@@ -79,3 +79,15 @@ frame manager installs, CDDAC000 runs, and mwplay streams a WAV through a
 virtual GPC into CDDACBUF (verified by reading the mixed samples back). Not
 yet confirmed by ear. `tools/danube.py` synthesizes a Blue Danube snippet
 (like IBM's boot test) for that.
+
+## 2026-12-09: WAV PLAYS (heard on the 755CX speaker, loud)
+
+`test.sh` plays the Blue Danube at 44.1 kHz through the 16-bit codec:
+mwprobe --on; mwplay --meio 0000,00ff FILE.WAV. The missing piece was MEIO0430
+(MANAGER/CARD_DSP), loaded exactly as IBM's MWGAMES/GAMES/SBMEIO01.SCR does for
+the ThinkPad 755: MEIO on the AIC1 frame manager, CD_Request = FFFF (codec
+power-up state machine, CD_State -> 9), then MEIODATA = 0000 00FF and
+MEIO_CMD = 2, which sets the analog switch banks (CDC16CW3 = 00FF).
+Without the switch banks the only sound is faint leakage from AIC1.
+
+Next: DSP-side WAV feeding without the mirror trick, MIDI, then drivers.

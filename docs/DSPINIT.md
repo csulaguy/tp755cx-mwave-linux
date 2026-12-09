@@ -223,3 +223,11 @@ half). A loopback capture of a 440 Hz tone shows no refill glitches.
 test.sh = boot (mwplay --no-task) + aicplay.
 Next: a DSP-side feeder (TAIO000's PTR_PUTS virtual GPC list, or our own
 task) so the host doesn't have to busy-poll.
+
+### Resolved: switch banks (IBM SBMEIO scripts)
+CDC16CW3/CW4 are the ThinkPad 755's analog switch banks, set by MEIO cmd 2
+(MEIODATA low word -> CW4, high word -> CW3). IBM's scripts use 0000 00FF
+(mic + line-in to the ADC) and 0000 0377 (CD-ROM + line-in); with 00FF the
+DAC is audible on the speaker at full volume. The AIC1 "loopback" is taken
+before the switch banks, so it can't measure them. AIC1 is a TI TLC32044
+(AIC2SD = 02A7 decodes as its control register); it has no output volume.
