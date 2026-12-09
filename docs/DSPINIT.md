@@ -187,3 +187,15 @@ later DACADD, then AIC1/AIC2 setup, then jumps to the OS INITRTN, which waits
 for the AIC1/AIC2/CD interrupt blocks to tick before setting DONEINIT.
 Progress markers (`01 K / 31 008A / 63 self / 70 0030` patched over INIX)
 showed where it stops.
+
+### MEIO0430: codec power and speaker (CARD_DSP/MEIO0430.DSP)
+The Windows MEIO driver (MEIW0430.DRV seg 2) powers the codec by writing
+CD_Request = 0xFFFF and polling CD_State until 9 (0 to power down). MEIO's
+state table (PDSEG+0x26, one code address per state) does, on ISPPCR2:
+- up, states 1-9: |=0x04 (mute), wait 3 frames; &=~0x20, wait 0x10;
+  |=0x08, wait 0x20; &=~0x04 (unmute), wait 3.
+- down, states 10-16: |=0x04; &=~0x08 |=0x20; &=~0x04.
+After INIX, ISPPCR2 = BA15 (muted, not enabled): no sound without this.
+MEIO command 4 (MEIODATA, +4) writes CDC16CW4/CW3 and mirrors CW3 bit 1 to
+PIOPORT (0x8010 vs 0x8000, likely the speaker amp) and CW3 bit 0 to
+ISPPCR3 bit 3. mwtools/test2.sh steps through these by hand while a tone plays.
