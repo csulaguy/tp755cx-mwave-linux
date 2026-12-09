@@ -27,26 +27,6 @@
 
 #define MAXW 64
 
-static void ibm_reset_halted(unsigned short base)
-{
-	unsigned short c = inw(base) | MW_C_RESET;
-	outw(c, base);
-	outw(c & 0x7fff, base);
-	c = inw(base) | 0x8000;
-	outw(c, base);
-	outw(c & 0xdfff, base);
-}
-
-static void ibm_start(unsigned short base)
-{
-	outw(inw(base) & 0x7fff, base);
-}
-
-static void ibm_stop(unsigned short base)
-{
-	outw(inw(base) | 0x8000, base);
-}
-
 #define DONERT_W 0x00af		/* OS DONERT counter, word address */
 
 static unsigned short rd16(FILE *f) { int a = fgetc(f), b = fgetc(f); return (unsigned short)(a | (b << 8)); }
@@ -96,7 +76,7 @@ int main(int argc, char **argv)
 	rd16(f);
 	nrec = rd16(f);
 
-	ibm_reset_halted(base);
+	mw_ibm_reset_halted(base);
 	printf("reset, halted: control %04x\n", mw_ctrl(base));
 
 	for (k = 0; k < nrec; k++) {
@@ -138,7 +118,7 @@ int main(int argc, char **argv)
 	}
 	if (!run) return bad ? 2 : 0;
 
-	ibm_start(base);
+	mw_ibm_start(base);
 	printf("started: control %04x\n", mw_ctrl(base));
 	if (nlink) {
 		unsigned short d0, d1, old;
@@ -163,7 +143,7 @@ int main(int argc, char **argv)
 		printf("\n");
 	}
 	if (halt_after) {
-		ibm_stop(base);
+		mw_ibm_stop(base);
 		printf("halted: control %04x\n", mw_ctrl(base));
 	}
 	return 0;

@@ -1,0 +1,399 @@
+/*
+ * mwplay - boot the Mwave DSP with our own loader and play a WAV file
+ * (or a test tone) through the BIOS CDDAC task, without IBM's manager.
+ *
+ *   mwplay BASE IMAGE SYMS [--tone HZ] [--seconds N] [--vol PCT] [FILE.WAV]
+ *
+ * IMAGE and SYMS come from loader/mwlink.py:
+ *   mwlink.py -o play.img --syms play.sym \
+ *     --reserve VGPC:8:2 --reserve RING:0x8000:0x8000 \
+ *     MWOS2780.DSP INIX0430.DSP MWBI0401.DSP
+ *
+ * Steps (what DOSXAPI does, see docs/DSPINIT.md):
+ *  1. reset+halt, load the image, start the OS (control bit 15 off)
+ *  2. put INIX0430 on the NRT1 list, wait for DONEINIT
+ *  3. install the CDDAC frame manager: build its 0x26-word block, then
+ *     ACTLIST = block, ACTIVATE = 1, wait for ACTIVATE = 0
+ *  4. point CDDAC000's input list (FIRSTDAC) at our virtual GPC:
+ *     NEXT 0, MUTE 0, DPTR = ring buffer, SIZE = ring size in bytes
+ *  5. set CDDAC000's TCB current entry to MAIN and link it on the frame
+ *     manager's task list (block + 0x18)
+ *  6. keep the ring ahead of the DSP's read pointer (VGPC DPTR)
+ *
+ * All D-store addresses in SYMS are BYTE addresses; the port interface
+ * takes word addresses.
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include <unistd.h>
+#include <signal.h>
+#include <sys/io.h>
+#include "mwhw.h"
+
+#define MAXSYM 2048
+static char *symname[MAXSYM];
+static unsigned long symval[MAXSYM];
+static int nsym;
+static unsigned short base;
+static volatile int stop;
+
+static int no_task, no_vgpc;
+
+static void onsig(int s) { (void)s; stop = 1; }
+
+static unsigned long sym(const char *n)
+{
+	int i;
+	for (i = 0; i < nsym; i++)
+		if (!strcmp(symname[i], n)) return symval[i];
+	fprintf(stderr, "symbol %s not in symbol file\n", n);
+	exit(1);
+}
+
+static void load_syms(const char *fn)
+{
+	FILE *f = fopen(fn, "r");
+	char n[128];
+	unsigned long v;
+	if (!f) { perror(fn); exit(1); }
+	while (nsym < MAXSYM && fscanf(f, "%127s %lx", n, &v) == 2) {
+		symname[nsym] = strdup(n);
+		symval[nsym++] = v;
+	}
+	fclose(f);
+}
+
+/* byte-addressed D-store helpers */
+static unsigned short drd(unsigned long b) { unsigned short v; mw_dread(base, b / 2, &v, 1); return v; }
+static void dwr(unsigned long b, unsigned short v) { mw_dwrite(base, b / 2, &v, 1); }
+
+static unsigned short rd16(FILE *f) { int a = fgetc(f), b = fgetc(f); return (unsigned short)(a | (b << 8)); }
+static unsigned long rd32(FILE *f) { unsigned long a = rd16(f); return a | ((unsigned long)rd16(f) << 16); }
+
+static int load_image(const char *fn)
+{
+	FILE *f = fopen(fn, "rb");
+	char magic[4];
+	int k, j, nrec, bad = 0;
+	unsigned long total = 0;
+	if (!f) { perror(fn); return -1; }
+	if (fread(magic, 1, 4, f) != 4 || memcmp(magic, "MWIM", 4)) { fprintf(stderr, "not an MWIM image\n"); return -1; }
+	rd16(f);
+	nrec = rd16(f);
+	for (k = 0; k < nrec; k++) {
+		int kind = fgetc(f);
+		unsigned short addr, n;
+		fgetc(f);
+		addr = rd16(f);
+		n = rd16(f);
+		if (kind == 'I') {
+			unsigned long *v = malloc(n * sizeof *v), *g = malloc(n * sizeof *g);
+			for (j = 0; j < n; j++) v[j] = rd32(f) & 0xffffffUL;
+			mw_iwrite(base, addr, v, n);
+			mw_iread(base, addr, g, n);
+			for (j = 0; j < n; j++) if ((g[j] & 0xffffffUL) != v[j]) bad++;
+			free(v); free(g);
+		} else {
+			unsigned short *v = malloc(n * sizeof *v), *g = malloc(n * sizeof *g);
+			for (j = 0; j < n; j++) v[j] = rd16(f);
+			mw_dwrite(base, addr, v, n);
+			mw_dread(base, addr, g, n);
+			/* the OS codec buffers (bytes 0x200-0x5ff) are written by the
+			   codec interfaces even while the core is halted */
+			for (j = 0; j < n; j++)
+				if (g[j] != v[j] && (addr + j < 0x100 || addr + j >= 0x300)) bad++;
+			free(v); free(g);
+		}
+		total += n;
+	}
+	fclose(f);
+	printf("loaded %lu words, %d verify mismatches\n", total, bad);
+	return bad ? -1 : 0;
+}
+
+/* Wait until byte address A reads (want) or != 0 (want < 0); ms timeout. */
+static int wait_for(unsigned long a, int want, int ms)
+{
+	int t;
+	for (t = 0; t < ms; t += 10) {
+		unsigned short v = drd(a);
+		if (want < 0 ? v != 0 : v == want) return 0;
+		usleep(10000);
+	}
+	return -1;
+}
+
+/* Is the OS still cycling? Prints DONERT/ERRIDENT; returns 0 if alive. */
+static int health(const char *what)
+{
+	unsigned short a = drd(sym("DONERT")), b, e;
+	usleep(30000);
+	b = drd(sym("DONERT"));
+	e = drd(sym("ERRIDENT"));
+	printf("  [%s] DONERT %04x->%04x ERRIDENT %04x FMPTR %04x SYSDSPTR %04x%s\n", what, a, b, e,
+	       drd(sym("FMPTR")), drd(sym("SYSDSPTR")), a == b ? "  ** OS STOPPED **" : "");
+	return a == b || e;
+}
+
+/* ---------- audio source: WAV file or tone, converted to 44.1k stereo ---------- */
+static FILE *wav;
+static int wch, wbits, wrate;
+static long wleft;		/* bytes of sample data left */
+static double tone_hz, phase, srcpos;
+static int have_prev;
+static double prevL, prevR, curL, curR;
+static double gain = 1.0;
+
+static int wav_open(const char *fn)
+{
+	char id[4];
+	unsigned long n;
+	wav = fopen(fn, "rb");
+	if (!wav) { perror(fn); return -1; }
+	if (fread(id, 1, 4, wav) != 4 || memcmp(id, "RIFF", 4)) goto bad;
+	rd32(wav);
+	if (fread(id, 1, 4, wav) != 4 || memcmp(id, "WAVE", 4)) goto bad;
+	while (fread(id, 1, 4, wav) == 4) {
+		n = rd32(wav);
+		if (!memcmp(id, "fmt ", 4)) {
+			int fmt = rd16(wav);
+			wch = rd16(wav);
+			wrate = rd32(wav);
+			rd32(wav); rd16(wav);
+			wbits = rd16(wav);
+			if (fmt != 1 || (wbits != 8 && wbits != 16) || wch < 1 || wch > 2) {
+				fprintf(stderr, "only PCM 8/16-bit mono/stereo WAV (fmt %d, %d bits, %d ch)\n", fmt, wbits, wch);
+				return -1;
+			}
+			fseek(wav, (long)n - 16 + (n & 1), SEEK_CUR);
+		} else if (!memcmp(id, "data", 4)) {
+			if (!wch) goto bad;
+			wleft = n;
+			printf("WAV: %d Hz, %d bits, %d channel(s), %.1f s\n", wrate, wbits, wch,
+			       (double)n / (wrate * wch * (wbits / 8)));
+			return 0;
+		} else
+			fseek(wav, (long)n + (n & 1), SEEK_CUR);
+	}
+bad:
+	fprintf(stderr, "%s: not a usable WAV file\n", fn);
+	return -1;
+}
+
+static int wav_frame(double *l, double *r)
+{
+	int i;
+	double v[2];
+	int fb = wch * (wbits / 8);
+	if (wleft < fb) return 0;
+	for (i = 0; i < wch; i++) {
+		if (wbits == 16) v[i] = (short)rd16(wav);
+		else v[i] = (fgetc(wav) - 128) * 256.0;
+	}
+	wleft -= fb;
+	*l = v[0];
+	*r = wch == 2 ? v[1] : v[0];
+	return 1;
+}
+
+/* next 44.1 kHz stereo frame; returns 0 at end of source */
+static int next_frame(short *L, short *R)
+{
+	double l, r;
+	if (!wav) {
+		double s = sin(phase) * 12000.0;
+		phase += 2 * M_PI * tone_hz / 44100.0;
+		if (phase > 2 * M_PI) phase -= 2 * M_PI;
+		*L = *R = (short)s;
+		return 1;
+	}
+	if (wrate == 44100) {
+		if (!wav_frame(&l, &r)) return 0;
+	} else {
+		/* linear interpolation from wrate to 44100 */
+		if (!have_prev) {
+			if (!wav_frame(&prevL, &prevR)) return 0;
+			if (!wav_frame(&curL, &curR)) { curL = prevL; curR = prevR; }
+			have_prev = 1;
+		}
+		while (srcpos >= 1.0) {
+			prevL = curL; prevR = curR;
+			if (!wav_frame(&curL, &curR)) return 0;
+			srcpos -= 1.0;
+		}
+		l = prevL + (curL - prevL) * srcpos;
+		r = prevR + (curR - prevR) * srcpos;
+		srcpos += (double)wrate / 44100.0;
+	}
+	l *= gain; r *= gain;
+	if (l > 32767) l = 32767;
+	if (l < -32768) l = -32768;
+	if (r > 32767) r = 32767;
+	if (r < -32768) r = -32768;
+	*L = (short)l;
+	*R = (short)r;
+	return 1;
+}
+
+int main(int argc, char **argv)
+{
+	unsigned long ring, ringsz, vgpc, fmcd, dds, tcb, w;
+	unsigned short c, d0, fb[38];
+	int i, seconds = 0, done = 0, tail = 0, verbose = 1;
+	const char *wavfn = 0;
+	unsigned long frames = 0;
+	int ticks = 0;
+
+	if (argc < 4) {
+		fprintf(stderr, "usage: %s BASE IMAGE SYMS [--tone HZ] [--seconds N] [--vol PCT] [FILE.WAV]\n", argv[0]);
+		return 1;
+	}
+	base = strtoul(argv[1], 0, 0);
+	load_syms(argv[3]);
+	tone_hz = 0;
+	for (i = 4; i < argc; i++) {
+		if (!strcmp(argv[i], "--tone") && i + 1 < argc) tone_hz = atof(argv[++i]);
+		else if (!strcmp(argv[i], "--seconds") && i + 1 < argc) seconds = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "--vol") && i + 1 < argc) gain = atof(argv[++i]) / 100.0;
+		else if (!strcmp(argv[i], "-q")) verbose = 0;
+		else if (!strcmp(argv[i], "--no-task")) no_task = 1;
+		else if (!strcmp(argv[i], "--no-vgpc")) no_vgpc = 1;
+		else if (argv[i][0] != '-') wavfn = argv[i];
+		else { fprintf(stderr, "bad option %s\n", argv[i]); return 1; }
+	}
+	if (!wavfn && !tone_hz) tone_hz = 440;
+	if (wavfn && wav_open(wavfn)) return 1;
+	if (!wavfn && !seconds) seconds = 5;
+
+	if (iopl(3) < 0) { perror("iopl"); return 1; }
+	c = mw_ctrl(base);
+	if (c == 0xffff) { printf("DSP not there or powered off (mwprobe --on)\n"); return 1; }
+
+	/* 1. load and start */
+	mw_ibm_reset_halted(base);
+	if (load_image(argv[2])) return 1;
+	mw_ibm_start(base);
+	d0 = drd(sym("DONERT"));
+	usleep(20000);
+	if (drd(sym("DONERT")) == d0) { printf("OS not running (DONERT stuck at %04x)\n", d0); return 1; }
+	printf("OS running, control %04x\n", mw_ctrl(base));
+
+	/* 2. board init */
+	dds = sym("TASK.INIX0430.dds");
+	dwr(dds - 4, drd(sym("NRT1FTCB")));
+	dwr(sym("NRT1FTCB"), dds);
+	if (wait_for(sym("DONEINIT"), -1, 2000)) { printf("INIX0430 did not set DONEINIT (ERRIDENT %04x)\n", drd(sym("ERRIDENT"))); return 1; }
+	printf("board init done: DONEINIT %04x\n", drd(sym("DONEINIT")));
+
+	/* 4. virtual GPC for CDDAC000's input, ring buffer silent */
+	ring = sym("RES.RING");
+	ringsz = sym("RES.RING.size");
+	vgpc = sym("RES.VGPC");
+	{
+		unsigned short z[256];
+		memset(z, 0, sizeof z);
+		for (w = 0; w < ringsz; w += sizeof z)
+			mw_dwrite(base, (ring + w) / 2, z, 256);
+	}
+	dwr(vgpc + 0, 0);			/* NEXTVGPC */
+	dwr(vgpc + 2, 0);			/* MUTEVGPC */
+	dwr(vgpc + 4, (unsigned short)ring);	/* DPTRVGPC */
+	dwr(vgpc + 6, (unsigned short)ringsz);	/* SIZEVGPC (bytes) */
+	if (!no_vgpc)
+		dwr(sym("MWBI0401.FIRSTDAC"), (unsigned short)vgpc);
+	health("vgpc");
+
+	/* 3. CDDAC frame manager (DOSXAPI 35:0000): a 0x26-WORD block; header
+	   below, SYSTMP0-4 scratch for the frame manager's tasks at +0x42 */
+	fmcd = sym("RES.FM.CDDAC");
+	memset(fb, 0, sizeof fb);
+	fb[0x06 / 2] = sym("CDINT");
+	fb[0x12 / 2] = 32;			/* frame size */
+	fb[0x14 / 2] = 0x0082;			/* hi(32/32 * 0x829cbc) */
+	fb[0x16 / 2] = sym("SCHEDLER");
+	fb[0x18 / 2] = 0;			/* task list head */
+	fb[0x1a / 2] = sym("FM");
+	mw_dwrite(base, fmcd / 2, fb, 38);
+	if (drd(sym("ACTIVATE"))) { printf("ACTIVATE busy (%04x)\n", drd(sym("ACTIVATE"))); return 1; }
+	dwr(sym("ACTLIST"), fmcd);
+	dwr(sym("ACTIVATE"), 1);
+	if (wait_for(sym("ACTIVATE"), 0, 1000)) { printf("frame manager install not acknowledged\n"); return 1; }
+	printf("CDDAC frame manager installed at %04lx\n", fmcd);
+	mw_dread(base, fmcd / 2, fb, 38);
+	printf("  FM block now:");
+	for (i = 0; i < 38; i++) printf("%s%04x", i % 19 ? " " : "\n   ", fb[i]);
+	printf("\n  CDINT block:");
+	for (i = 0; i < 8; i++) printf(" %04x", drd(sym("CDINT") + 2 * i));
+	printf("\n");
+	if (health("fm installed")) return 1;
+	if (no_task) return 0;
+
+	/* 5. CDDAC000 active on the frame manager */
+	dds = sym("TASK.CDDAC000.dds");
+	tcb = sym("TASK.CDDAC000.tcb");
+	dwr(tcb + 0x0e, sym("TASK.CDDAC000.actv"));
+	dwr(tcb + 0x0c, drd(fmcd + 0x18));
+	dwr(fmcd + 0x18, dds);
+	printf("CDDAC000 linked (DDS %04lx), ring %04lx..%04lx\n", dds, ring, ring + ringsz - 1);
+	if (health("task linked")) {
+		printf("  TCB:");
+		for (i = 0; i < 8; i++) printf(" %04x", drd(tcb + 2 * i));
+		printf("\n  FM block:");
+		for (i = 0; i < 38; i++) printf(" %04x", drd(fmcd + 2 * i));
+		printf("\n  VGPC: %04x %04x %04x %04x\n", drd(vgpc), drd(vgpc + 2), drd(vgpc + 4), drd(vgpc + 6));
+		return 1;
+	}
+
+	/* 6. stream */
+	signal(SIGINT, onsig);
+	signal(SIGTERM, onsig);
+	w = ring;			/* host write pointer (byte address) */
+	while (!stop) {
+		unsigned short dptr = drd(vgpc + 4);
+		long freeb = ((long)dptr - (long)w - 4 + (long)ringsz) % (long)ringsz;
+		unsigned short buf[512];
+		int n = 0;
+		if (dptr < ring || dptr >= ring + ringsz) {
+			printf("DPTR %04x outside the ring, stopping\n", dptr);
+			break;
+		}
+		while (freeb >= 4 && n < 512) {
+			short L, R;
+			if (done || !next_frame(&L, &R)) {
+				done = 1;
+				L = R = 0;
+				tail += 4;
+			}
+			buf[n++] = (unsigned short)L;
+			buf[n++] = (unsigned short)R;
+			freeb -= 4;
+			frames++;
+			/* write out at the ring end or when the buffer is full */
+			if (w + n * 2 >= ring + ringsz || n == 512) {
+				mw_dwrite(base, w / 2, buf, n);
+				w += n * 2;
+				if (w >= ring + ringsz) w = ring;
+				n = 0;
+			}
+		}
+		if (n) {
+			mw_dwrite(base, w / 2, buf, n);
+			w += n * 2;
+			if (w >= ring + ringsz) w = ring;
+		}
+		if (done && tail >= (int)ringsz) break;
+		if (seconds && frames >= (unsigned long)seconds * 44100) done = 1;
+		usleep(10000);
+		if (verbose && ++ticks % 50 == 0)
+			printf("dptr %04x w %04lx  DONERT %04x ERRIDENT %04x  DACBUF %04x %04x\n",
+			       dptr, w, drd(sym("DONERT")), drd(sym("ERRIDENT")),
+			       drd(sym("CDDACBUF")), drd(sym("CDDACBUF") + 2));
+	}
+
+	/* leave the DSP running, silent: empty CDDAC000's input list */
+	dwr(sym("MWBI0401.FIRSTDAC"), 0);
+	printf("done, %lu frames written\n", frames);
+	return 0;
+}

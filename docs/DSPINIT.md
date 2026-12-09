@@ -139,3 +139,45 @@ The frame manager block is 0x26 bytes: +06 interrupt source label
 2. 35:0762 / DONERT handshake.
 3. Then the BIOS module MWBI0401 and the CDDAC frame manager (35:0000), and
    the playback chain.
+
+## Tasks, frame managers, GPCs (round 3)
+
+### Relocations, corrected
+- Code relocation class 1 = absolute, class 2 = PC-relative (value - own
+  instruction address). Opcode 64/66/67 are relative jumps, 60/62/63 absolute.
+- Symbol relocations: IBM's relocator (26:031D) does NOT add the xtrn addend
+  for ordinary symbols (INIX has `10 CDDACBUF+1` that must resolve to CDDACBUF).
+  Segment relocations do add it.
+- Labels (stnd/actv entries) are per segment: MWBI0401 has a STANDBY and MAIN
+  in every code segment.
+- SYSTMP0-4 are not absolute: 29:02B4 returns 0x42/44/46/48/4A, and 26:0261
+  adds the task's frame-manager block address (or OS label NRT1/NRT2 for NRT
+  tasks). Resolving them as absolute bytes 0x42.. made CDDAC000 write its
+  scratch into PMCLKDR/PMINTER/PMHALT/ISPPCR3.
+
+### Frame manager block (35:0000, allocated 0x26 WORDS by 24:0E2F)
++06 interrupt block (CDINT for CD/44.1k, AICINT1, AICINT2 by fm type)
++10 0   +12 frame size (32)   +14 hi(frames/32 * 0x829CBC) = 0x0082 at 44.1k
++16 SCHEDLER   +18 task list head (DDS pointers, linked via TCB+0C)   +1A FM
++42..+4A SYSTMP0-4 scratch. Install: ACTIVATE must be 0; ACTLIST = block;
+ACTIVATE = 1; poll until 0 (35:0AEB). FM tasks are put on +18 the same way
+as NRT tasks on NRT1FTCB (35:0301): TCB link = head, head = DDS.
+
+### GPCs
+`gpc ` sub-chunks of data segments, 42 bytes: +0 name, +2 kind (0 output,
+1 input, 3 virtual input), +4 size (words; negative on inputs), +8 offset of
+the pointer/control block in the segment, +10 rate, +14/+16 frame sizes,
++20 protocol, +22 u32, +26 u32 control block size in words.
+CDDAC000 (BIOS) has one virtual input, CDDAC_INPUT, at PDSEG.6+4 = FIRSTDAC:
+a pointer to a list of 4-word virtual GPCs: NEXTVGPC, MUTEVGPC, DPTRVGPC (read
+pointer, byte address), SIZEVGPC (ring size in BYTES). The manager builds it
+with DPTR = 0xFFFF until connected. CDDAC000 mixes every VGPC on the list into
+the DAC buffer, 64 words (32 stereo frames) per frame.
+
+### INIX0430 on the 755CX
+Reaches the hardware jump table at CARDINIT+3E and takes case CARDINIT+56:
+CDC16CW3/CW4 = 0, delay, then polls ADCADD until the codec interface runs,
+later DACADD, then AIC1/AIC2 setup, then jumps to the OS INITRTN, which waits
+for the AIC1/AIC2/CD interrupt blocks to tick before setting DONEINIT.
+Progress markers (`01 K / 31 008A / 63 self / 70 0030` patched over INIX)
+showed where it stops.

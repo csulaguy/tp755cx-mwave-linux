@@ -152,4 +152,21 @@ static unsigned short mw_cfg_read(unsigned short base, unsigned short idx)
 	return v;
 }
 
+
+/* IBM's sequences (DOSXAPI 12:0034 reset, 12:0000 start). Control bit 15
+   is HALT: reset leaves the DSP reset-released but halted (8029); start
+   clears bit 15 (0029). */
+static void mw_ibm_reset_halted(unsigned short base)
+{
+	unsigned short c = inw(base) | MW_C_RESET;
+	outw(c, base);
+	outw(c & 0x7fff, base);
+	c = inw(base) | 0x8000;
+	outw(c, base);
+	outw(c & 0xdfff, base);
+}
+
+static void mw_ibm_start(unsigned short base) { outw(inw(base) & 0x7fff, base); }
+static void mw_ibm_stop(unsigned short base) { outw(inw(base) | 0x8000, base); }
+
 #endif

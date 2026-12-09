@@ -41,10 +41,12 @@ class Linker:
         self.dnext = 0           # bytes
         self.isize, self.dbytes = isize, dsize_words * 2
         self.modules = []
-        self.globals = {}        # name -> (kind, address) for later modules
+        self.globals = {}
+        self.fmblocks = {}       # frame manager name -> byte address of its 0x4c-byte block
         self.istore = {}         # word -> u32
         self.dstore = {}         # word -> u16
         self.log = []
+        self.reserved = []
 
     def alloc(self, seg, extra=0):
         """extra = bytes reserved just below the (aligned) data segment."""
@@ -61,6 +63,24 @@ class Linker:
         if self.dnext > self.dbytes:
             raise SystemExit("out of D-store placing %s" % seg.name)
         return a
+
+    def fm_block(self, name):
+        """The frame manager control block: 0x26 WORDS (DOSXAPI 24:0E2F
+        allocates 0x26, 35:0000 writes 0x26 words). Header at +06..+1A, the
+        SYSTMP0-4 scratch words at +42..+4A."""
+        if name not in self.fmblocks:
+            self.fmblocks[name] = self.reserve("FM." + name, 0x4c, 2)
+        return self.fmblocks[name]
+
+    def systmp(self, n, task, cur):
+        """SYSTMPn (DOSXAPI 29:02B4 + 26:0261): offset 0x42+2n, added to the
+        task's frame manager block, or to OS label NRT1/NRT2 for NRT tasks."""
+        if task is None:
+            raise SystemExit("SYSTMP%d used outside a task segment" % n)
+        ttype = task.thdr_rest[0]
+        if ttype in (0, 1):
+            return self.fm_block(task.fm) + 0x42 + 2 * n
+        return self.sym("NRT1" if ttype == 2 else "NRT2", cur) + 0x42 + 2 * n
 
     def add(self, fn):
         m = Module(fn)
@@ -83,8 +103,25 @@ class Linker:
                     local[n] = ("data", p.base[s.name] + v)
         p.local = local
 
-        def resolve(r, segkinds):
+        segpub = {}
+        for s in m.segs:
+            for n, v, f in s.pubs:
+                if not (f & ABS or s.is_equ) and s.name in p.base:
+                    segpub[(s.name, n)] = p.base[s.name] + v
+
+        owner = {}
+        for t in m.tasks:
+            for n in t.cs + t.ds + t.dds:
+                owner.setdefault(n, t)
+
+        def resolve(r, cur):
+            if r.symname and r.symname.startswith("SYSTMP") and r.symname[6:].isdigit():
+                return self.systmp(int(r.symname[6:]), owner.get(cur.name), p)
+            if r.symname and (r.segname, r.symname) in segpub:
+                return segpub[(r.segname, r.symname)] + r.addend
             if r.symname:
+                # IBM's relocator (DOSXAPI 26:031D) ignores the addend of a
+                # symbol relocation (INIX has CDDACBUF+1 etc. that must not be added)
                 if r.symname in local:
                     return local[r.symname][1]
                 if r.symname in self.globals:
@@ -99,7 +136,7 @@ class Linker:
                 continue
             img = dict(s.image)
             for r in s.relocs:
-                val = resolve(r, None)
+                val = resolve(r, s)
                 if s.kind == "code":
                     if r.cls == 2:                # PC-relative (jumps 64/66/67, 05-07, 14-17)
                         val -= p.base[s.name] + r.loc
@@ -140,8 +177,12 @@ class Linker:
         if not seglab:
             return 0
         seg, lab = seglab
-        if lab and lab in p.local:
-            return p.local[lab][1]
+        sg = p.mod.seg(seg)
+        if lab:
+            for n, v, f in sg.pubs:
+                if n == lab:
+                    return p.base[seg] + v
+            raise SystemExit("%s: label %s not in segment %s" % (p.mod.file, lab, seg))
         return p.base[seg]
 
     def sym(self, name, cur=None):
@@ -186,6 +227,30 @@ class Linker:
                 f.write(struct.pack("<%d%s" % (len(vals), "I" if kind == "I" else "H"), *vals))
         return recs
 
+    def reserve(self, name, nbytes, align):
+        """Reserve a D-store block (byte address, aligned) after the modules."""
+        a = (self.dnext + align - 1) // align * align
+        self.dnext = a + nbytes
+        if self.dnext > self.dbytes:
+            raise SystemExit("out of D-store reserving %s" % name)
+        self.reserved.append((name, a, nbytes))
+        return a
+
+    def write_syms(self, out):
+        """Plain 'NAME HEXVALUE' lines for the host tools (mwplay).
+        OS publics bare; other modules' publics as MODULE.NAME; tasks as
+        TASK.<name>.dds/tcb/stnd/actv/type; reserved blocks as RES.<name>."""
+        with open(out, "w") as f:
+            for i, p in enumerate(self.modules):
+                mod = (p.mod.file.split("/")[-1].split(".")[0]).upper()
+                for n, (k, v) in sorted(p.local.items()):
+                    f.write("%s %x\n" % (n if i == 0 else "%s.%s" % (mod, n), v))
+                for t in p.tasks:
+                    for k in ("dds", "tcb", "stnd", "actv", "type"):
+                        f.write("TASK.%s.%s %x\n" % (t["name"], k, t[k]))
+            for n, a, sz in self.reserved:
+                f.write("RES.%s %x\nRES.%s.size %x\n" % (n, a, n, sz))
+
     def write_map(self, out):
         with open(out, "w") as f:
             for p in self.modules:
@@ -214,12 +279,21 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("-o", required=True)
     ap.add_argument("--map")
+    ap.add_argument("--syms")
+    ap.add_argument("--reserve", action="append", default=[],
+                    help="NAME:BYTES[:ALIGN] D-store block after the modules (byte units)")
     ap.add_argument("modules", nargs="+")
     a = ap.parse_args()
     L = Linker()
     for fn in a.modules:
         L.add(fn)
+    for r in a.reserve:
+        x = r.split(":")
+        b = L.reserve(x[0], int(x[1], 0), int(x[2], 0) if len(x) > 2 else 2)
+        print("reserved %s at byte %04x (%d bytes)" % (x[0], b, int(x[1], 0)))
     recs = L.write(a.o)
+    if a.syms:
+        L.write_syms(a.syms)
     if a.map:
         L.write_map(a.map)
     for x in L.log:

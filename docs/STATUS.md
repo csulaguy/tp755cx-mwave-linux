@@ -58,3 +58,16 @@ STP22S -> INT2244 -> CDDAC playback.
 - `mwload 0x4e30 osinit.img --run --link 626,cfa` on the 755: DONEINIT=0004,
   DONERT counting, AIC1/AIC2/CD interrupt blocks live, no errors.
 - analysis/dsplist.py lists DSP code with symbolic relocations.
+
+## Current blocker (codec)
+
+The first full playback attempt (tone1) ran with SYSTMP resolved to absolute
+bytes 0x42-0x4A, so CDDAC000 wrote into the power-management registers and the
+OS stopped with ERRIDENT=0002. Since then INIX0430 hangs in its codec handshake
+(case CARDINIT+56, polling ADCADD), even after a BIOS DSP power-off of 15 s.
+The codec needs a full machine reset (reboot or power cycle of the 755).
+SYSTMP is fixed in mwlink.py; the next attempt after the reset is:
+
+    mwprobe --on
+    mwplay 0x4e30 /root/mw2/play.img /root/mw2/play.sym --tone 440 --seconds 3
+    mwplay 0x4e30 /root/mw2/play.img /root/mw2/play.sym FILE.WAV
