@@ -199,3 +199,15 @@ After INIX, ISPPCR2 = BA15 (muted, not enabled): no sound without this.
 MEIO command 4 (MEIODATA, +4) writes CDC16CW4/CW3 and mirrors CW3 bit 1 to
 PIOPORT (0x8010 vs 0x8000, likely the speaker amp) and CW3 bit 0 to
 ISPPCR3 bit 3. mwtools/test2.sh steps through these by hand while a tone plays.
+
+### Which codec talks: AIC1, not CDC16 (755CX)
+- MEIW0430 keeps the codec words at data 0x36A (sent with MEIO cmd 2):
+  low word bits 4-8 / 9-13 = R/L output attenuation (0 = loudest, dB/1.5),
+  bit 3 = set while a playback connection is open, bit 1 = speaker property,
+  bit 0 = set at init; high word = input gains (two nibbles). Default 0x0001.
+- Setting CW3/CW4, ISPPCR2 power-up, PIOPORT bit 4: still silent through CDDAC.
+- AIC1BUF (byte 0x400) is 64 (out, in) word pairs looped by the AIC1 codec.
+  Nothing on the DSP overwrites the out slots once the OS runs: a square wave
+  written there comes back AC-coupled on the in slots (analog loopback). So
+  AIC1 is a live analog path and a built-in way to measure output.
+- DACADD/ADCADD read 00FF/0000 from the host whatever happens: not usable.
