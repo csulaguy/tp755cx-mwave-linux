@@ -231,3 +231,12 @@ CDC16CW3/CW4 are the ThinkPad 755's analog switch banks, set by MEIO cmd 2
 DAC is audible on the speaker at full volume. The AIC1 "loopback" is taken
 before the switch banks, so it can't measure them. AIC1 is a TI TLC32044
 (AIC2SD = 02A7 decodes as its control register); it has no output volume.
+
+## GPC connections (in progress)
+- DSPCONNECTGPC (DOSXAPI 2:03F8) packs its args and dispatches via 19:0355.
+- 31:0840 takes (output gpc, input gpc) host records (magic 0x4B54 "TK"):
+  output kind must be 0, input kind odd (1, or 3 = virtual BIOS input such as
+  CDDAC_INPUT, handled by 31:11D5 / 31:14DB). It walks a list at record +2C
+  (unlink 30:01AC, count at +32), and for protocol != 2 writes one DSP word at
+  segment base + gpc offset + 6 through 12:007B. Still to decode: which words
+  of the output and input control blocks get written for a plain connection.
