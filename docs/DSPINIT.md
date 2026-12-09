@@ -73,3 +73,69 @@ FMRTN AFMRTN NRTM1RTN NRTM2RTN NRT1 NRT2 SYSTMP0-4 BIOS GPCASCB GPCSCB
 **DONEINIT** SCHEDLER ACTIVATE ACTLIST CDINT AICINT1 AICINT2 NRT1FTCB NRT2FTCB
 DEACTVAT DONERT REMTFM REMTASK. Frame managers: CDDAC AIC1 AIC2.
 Per-task fields: ACTIVATE CINTCNT TCO_CPF SDMA_CYC FMIPS_A/B/C IDMAPKTS STRIDE.
+
+## Placement (confirmed on hardware)
+- Board init (47:06C5) builds one free block per memory, both starting at 0:
+  data list hDsp+0x44 (memsize*2 bytes), code list hDsp+0x48 (memsize words).
+  hDsp+0x14/0x18 is the cycle budget (INI `ips`).
+- Allocator 38:03C2 is first-fit in list order with alignment; out of memory
+  = error 9 (data) / 0xA (code). So the OS lands at I 0 / D 0.
+- PDSEG of the OS MUST be at D 0: the hardware registers are memory-mapped in
+  low D-store and PDSEG's symbols overlay them (AIC2SD = TDM2TCW = byte 0x16C).
+  Register equates (OS ***EQU_SEGMENT***): DACADD 04, AIC1ADD 06, AIC2ADD 08,
+  ISPCNTRL 0A, ADCADD 1E, ISPSTAT 20, CDC16CW3 32, CDC16CW4 34, ACILSW 36,
+  ACIMSW 38, MIDIRPTR 3A, MIDITPTR 3C, MIDITCNT 3E, ISPPCR2 40, PMCLKDR 42,
+  PMINTER 44, PMHALT 46, ISPPCR3 4A, PORCNFIG 4C, PIOPORT 50, SBCTLR1 60,
+  SBCTLR2 62, TDM2TCW 16C, TDM2RCW 16E (byte addresses).
+- From the host, writes to that area read back like RAM.
+
+## Module load (37:0000) in detail
+open file -> 39:0000 parse -> link into lists (30:0120) -> 24:0000 place:
+  allocate code segs then data segs (24:0EE8 -> 38:03C2) ->
+  [34:011E if the module has IPC] -> 27:0000 download ->
+  for each task: 31:0000 (allocate + zero a per-task data block) ->
+  for the OS only: 12:0000 START the DSP, read ACTIVATE, must be 0 (else 0x34)
+-> 27:080F -> if mode 1/2: 23:0000 state change -> close -> 25:0000.
+
+27:0000 download: per segment 27:03D9 runs steps 0-5:
+buffer, read images (27:0716), relocate (26:031D), write (I via 12:028D,
+D via 12:007B), free. Only image chunks are written (BSS is not cleared).
+Then GPC control words (+0x40 list) and ITCBs (24:1C69).
+
+## Relocations (verified over all 128 modules, see loader/mwlink.py)
+value = base of the target segment (code: instruction address, data: BYTE
+address) + addend, or a symbol's address. Code fields: 0 = bits 0-15,
+1 = bits 1-15 (bit 0 is a flag), 2 = bits 1-12, 3 = bits 0-11. Data class 129
+= whole word. Classes 130/132 point at other modules' tasks (modem/fax only).
+
+## Control register bit 15 = HALT
+IBM reset (12:0034) leaves the DSP reset and halted; 12:0000 clears bit 15 and
+the DSP runs. Verified: the OS runs on the 755 after exactly that.
+
+## Talking to the running OS: the ACTIVATE mailbox
+35:0000 (install a frame manager) shows the handshake:
+1. read ACTIVATE (D byte 0x14A); non-zero = busy (error 0x34)
+2. write the DSP address of a control block to ACTLIST (byte 0x14C)
+3. write 1 to ACTIVATE
+4. poll (35:0AEB) until the OS clears it
+The frame manager block is 0x26 bytes: +06 interrupt source label
+(CDINT/AICINT1/AICINT2 by type), +12 ?, +14 period (from the rate: 44100,
+8000 and 9600 are special-cased), +16 SCHEDLER, +1A label at ds:2F15.
+
+## Task state (seg23, seg35)
+- 23:0000 module state machine: 0 inactive, 1 standby, 2 active.
+  0->2: 23:0B1E (standby setup: 31:0121 BIOS hookup, 36:0000), then 23:027F
+  per task -> 23:0592: GPC connections (31:0840), ITCBs (36:04FC), then
+  35:081D (outside OS load).
+- 35:0483(task, state): the task's control block sits in the last 16 bytes
+  of its data area. +06 = standby entry, +08 = active entry; changing state
+  copies one of them into +0E, then 35:0762 (DONERT handshake).
+- 35:0762 is also dspInit's last step.
+
+## Next
+1. Work out the 16-byte TCB fully (what 38:03C2's extra-bytes argument is,
+   and 31:0840/36:04FC), then load INIX0430 with a TCB, activate it, and
+   watch DONEINIT.
+2. 35:0762 / DONERT handshake.
+3. Then the BIOS module MWBI0401 and the CDDAC frame manager (35:0000), and
+   the playback chain.
