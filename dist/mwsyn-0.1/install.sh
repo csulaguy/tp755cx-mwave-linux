@@ -8,7 +8,7 @@ cd `dirname $0`
 make -C src
 mkdir -p /opt/mwave/syn
 for f in mwprobe mwplay mwpeek mwdmat mwsyn mwtrk mwtrk-oss mwplayoss mwdma.o mwdsp.o; do rm -f /opt/mwave/syn/$f; cp src/$f /opt/mwave/syn/; done
-cp dsp/syni.img dsp/syni.sym dsp/play.img dsp/play.sym /opt/mwave/syn/
+cp dsp/syni.img dsp/syni.sym dsp/syna.sym dsp/play.img dsp/play.sym /opt/mwave/syn/
 install -m 755 mwsynctl /opt/mwave/syn/mwsynctl
 install -m 755 mwpcmctl /usr/local/sbin/mwpcmctl
 ln -sf /opt/mwave/syn/mwplayoss /usr/local/bin/mwplayoss

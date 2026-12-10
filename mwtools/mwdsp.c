@@ -16,7 +16,11 @@
  *     (MWBI0401.FIRSTDAC = 0) and stops the timer: no CPU, no noise.
  *
  *   insmod soundcore
- *   insmod mwdsp.o io=0x4e30 ring=0x8000 ringsz=0x8000 vgpc=0x1548 firstdac=0x13d0
+ *   insmod mwdsp.o io=0x4e30 ring=0x8000 ringsz=0x8000 vgpc=0x1548 link=0x13d0
+ *   link: the DSP word that points at our input (MWBI0401.FIRSTDAC when PCM
+ *   is CDDAC000's only input; the synth input's NEXT word when PCM is chained
+ *   after the wavetable synth). Idle = 0 there; playing = vgpc.
+ *   synvgpc: the synth's input, if any: /dev/mixer then has a SYNTH control.
  *   (DSP byte addresses from the image's .sym file; mwpcmctl does this)
  *
  * /dev/mixer: VOLUME and PCM, mapped to the VGPC's Q15 gain (MUTEVGPC).
@@ -45,12 +49,14 @@
 
 char kernel_version[] = UTS_RELEASE;
 
-static int io = 0x4e30, ring, ringsz, vgpc, firstdac;
+static int io = 0x4e30, ring, ringsz, vgpc, link, firstdac, synvgpc;
 MODULE_PARM(io, "i");
 MODULE_PARM(ring, "i");
 MODULE_PARM(ringsz, "i");
 MODULE_PARM(vgpc, "i");
-MODULE_PARM(firstdac, "i");
+MODULE_PARM(firstdac, "i");	/* old name for link */
+MODULE_PARM(link, "i");
+MODULE_PARM(synvgpc, "i");
 
 #define OUTRATE 44100
 #define MIRROR 8192		/* bytes of the second half kept equal to the first */
@@ -87,7 +93,6 @@ static volatile unsigned khead, ktail;		/* head: writer; tail: timer */
 static struct wait_queue *wq;
 static struct timer_list timer;
 static volatile int running, closing, busy;
-static unsigned short firstdac_val;
 static unsigned half, w;			/* ring half size, host write offset (bytes) */
 static unsigned long outframes;			/* frames put into the ring (data + silence) */
 static unsigned long dataframes;		/* frames of application data put into the ring */
@@ -103,19 +108,23 @@ static int ncarry;
 static unsigned long inbytes;			/* bytes accepted from the application */
 
 /* mixer: OSS levels 0..100, L | R << 8 */
-static int vol_master = 100 | 100 << 8, vol_pcm = 100 | 100 << 8;
+static int vol_master = 100 | 100 << 8, vol_pcm = 100 | 100 << 8, vol_syn = 100 | 100 << 8;
 
 static unsigned kspace(void) { return KFRAMES - 1 - ((khead - ktail) & KMASK); }
 static unsigned kused(void) { return (khead - ktail) & KMASK; }
 
+static int lvl(int v) { return (v & 0xff) > (v >> 8) ? v & 0xff : v >> 8; }
+static unsigned short q15(int a, int b)	/* two OSS levels -> Q15 gain, square law */
+{
+	unsigned long g = 0x7fffUL * a / 100 * a / 100 * b / 100 * b / 100;
+	return (unsigned short)g;
+}
 static void apply_gain(void)
 {
-	int m = (vol_master & 0xff) > (vol_master >> 8) ? vol_master & 0xff : vol_master >> 8;
-	int p = (vol_pcm & 0xff) > (vol_pcm >> 8) ? vol_pcm & 0xff : vol_pcm >> 8;
-	unsigned long g = 0x7fffUL * m / 100 * m / 100 * p / 100 * p / 100;	/* square law */
 	unsigned long f;
 	save_flags(f); cli();
-	dwr(vgpc + 2, (unsigned short)g);
+	dwr(vgpc + 2, q15(lvl(vol_master), lvl(vol_pcm)));
+	if (synvgpc) dwr(synvgpc + 2, q15(lvl(vol_master), lvl(vol_syn)));
 	restore_flags(f);
 }
 
@@ -181,7 +190,7 @@ static void feed_tick(unsigned long d)
 	if (!consumed && !kused()) idle_ticks++; else idle_ticks = 0;
 	/* nobody playing: once the ring has played out, unhook the DAC input */
 	if (closing && !kused() && idle_ticks > LEAD / 1764 + 2) {
-		dwr(firstdac, 0);
+		dwr(link, 0);
 		running = 0;
 		wake_up_interruptible(&wq);
 		return;
@@ -204,7 +213,7 @@ static void start(void)
 	idle_ticks = 0;
 	closing = 0;
 	running = 1;
-	dwr(firstdac, firstdac_val);
+	dwr(link, (unsigned short)vgpc);
 	init_timer(&timer);
 	timer.function = feed_tick;
 	timer.expires = jiffies + 1;
@@ -434,12 +443,14 @@ static int mix_ioctl(struct inode *inode, struct file *file, unsigned int cmd, u
 	if (_IOC_TYPE(cmd) != 'M') return -EINVAL;
 	switch (cmd) {
 	case SOUND_MIXER_READ_DEVMASK:
-	case SOUND_MIXER_READ_STEREODEVS: return put_user(SOUND_MASK_VOLUME | SOUND_MASK_PCM, p);
+	case SOUND_MIXER_READ_STEREODEVS: return put_user(SOUND_MASK_VOLUME | SOUND_MASK_PCM | (synvgpc ? SOUND_MASK_SYNTH : 0), p);
 	case SOUND_MIXER_READ_RECMASK:
 	case SOUND_MIXER_READ_RECSRC:
 	case SOUND_MIXER_READ_CAPS: return put_user(0, p);
 	case SOUND_MIXER_READ_VOLUME: return put_user(vol_master, p);
 	case SOUND_MIXER_READ_PCM: return put_user(vol_pcm, p);
+	case SOUND_MIXER_READ_SYNTH: if (!synvgpc) return -EINVAL; return put_user(vol_syn, p);
+	case SOUND_MIXER_WRITE_SYNTH: if (!synvgpc) return -EINVAL;
 	case SOUND_MIXER_WRITE_VOLUME:
 	case SOUND_MIXER_WRITE_PCM: {
 		int l, r;
@@ -448,7 +459,9 @@ static int mix_ioctl(struct inode *inode, struct file *file, unsigned int cmd, u
 		if (l > 100) l = 100;
 		if (r > 100) r = 100;
 		val = l | r << 8;
-		if (cmd == SOUND_MIXER_WRITE_VOLUME) vol_master = val; else vol_pcm = val;
+		if (cmd == SOUND_MIXER_WRITE_VOLUME) vol_master = val;
+		else if (cmd == SOUND_MIXER_WRITE_SYNTH) vol_syn = val;
+		else vol_pcm = val;
 		apply_gain();
 		return put_user(val, p);
 	}
@@ -472,23 +485,23 @@ static int dsp_unit = -1, mix_unit = -1;
 
 int init_module(void)
 {
-	if (!ring || !ringsz || !vgpc || !firstdac) {
-		printk(KERN_ERR "mwdsp: need ring=, ringsz=, vgpc=, firstdac= (mwpcmctl sets them)\n");
+	if (!link) link = firstdac;
+	if (!ring || !ringsz || !vgpc || !link) {
+		printk(KERN_ERR "mwdsp: need ring=, ringsz=, vgpc=, link= (mwpcmctl sets them)\n");
 		return -EINVAL;
 	}
 	if ((inw(io) & 0x7f) != 0x21 && (inw(io) & 0x7f) != 0x29) {
 		printk(KERN_ERR "mwdsp: no Mwave DSP at %x\n", io);
 		return -ENODEV;
 	}
-	firstdac_val = drd(firstdac);
-	if (!firstdac_val) {
-		printk(KERN_ERR "mwdsp: CDDAC000 input not linked (FIRSTDAC 0): load the DSP with mwpcmctl up\n");
+	if (drd(link) != (unsigned short)vgpc) {
+		printk(KERN_ERR "mwdsp: our input (%x) isn't linked at %x: set the DSP up with mwpcmctl up\n", vgpc, link);
 		return -ENODEV;
 	}
 	half = ringsz / 2;
 	kbuf = kmalloc(KFRAMES * 4, GFP_KERNEL);
 	if (!kbuf) return -ENOMEM;
-	dwr(firstdac, 0);	/* idle until someone plays */
+	dwr(link, 0);	/* idle until someone plays */
 	apply_gain();
 	dsp_unit = register_sound_dsp(&dsp_fops, -1);
 	if (dsp_unit < 0) { kfree(kbuf); return dsp_unit; }
@@ -501,7 +514,7 @@ int init_module(void)
 void cleanup_module(void)
 {
 	if (running) { del_timer(&timer); running = 0; }
-	dwr(firstdac, 0);
+	dwr(link, 0);
 	unregister_sound_mixer(mix_unit);
 	unregister_sound_dsp(dsp_unit);
 	kfree(kbuf);

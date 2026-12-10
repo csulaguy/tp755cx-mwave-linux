@@ -12,8 +12,8 @@ ME=${2:-$PPID}
 cd $D || exit 1
 case "$1" in
 up)
-  if grep -q '^mwdsp ' /proc/modules; then
-    echo "mwsynctl: /dev/dsp (mwdsp) owns the DSP; run 'mwpcmctl down' first"; exit 1
+  if grep -q '^mwdsp ' /proc/modules && [ "`cat /var/run/mwave.mode 2>/dev/null`" != shared ]; then
+    echo "mwsynctl: /dev/dsp is up without the synth ('mwpcmctl up --pcm-only'); run 'mwpcmctl down' first"; exit 1
   fi
   if [ -f $LOCK ]; then
     O=`cat $LOCK`
@@ -27,6 +27,8 @@ up)
     echo "mwsynctl: another player (pid $p) is running; quit it first"; exit 1
   done
   echo $ME > $LOCK
+  # shared mode (mwpcmctl up): the synth is already running next to /dev/dsp; just attach
+  if grep -q '^mwdsp ' /proc/modules; then exit 0; fi
   ./mwdmat mask >/dev/null 2>&1
   # sample buffer: 512 KB in blocks; reload an older/smaller mwdma (DMA is masked, DSP idle)
   if grep -q '^mwdma ' /proc/modules; then
@@ -56,10 +58,14 @@ down)
     echo "mwsynctl: not stopping, the DSP synth belongs to pid `cat $LOCK`"; exit 1
   fi
   rm -f $LOCK
+  # shared mode: leave the DSP running for /dev/dsp (mwpcmctl down turns it off)
+  if grep -q '^mwdsp ' /proc/modules; then exit 0; fi
   ./mwdmat mask >/dev/null
   ./mwprobe --off >/dev/null 2>&1
   sync;;
 force-down)
-  rm -f $LOCK; ./mwdmat mask >/dev/null; ./mwprobe --off >/dev/null 2>&1; sync;;
+  rm -f $LOCK
+  grep -q '^mwdsp ' /proc/modules && { echo "mwsynctl: shared mode, lock cleared; 'mwpcmctl down' powers off"; exit 0; }
+  ./mwdmat mask >/dev/null; ./mwprobe --off >/dev/null 2>&1; sync;;
 *) echo "usage: mwsynctl up|down [OWNER_PID] | force-down"; exit 2;;
 esac
