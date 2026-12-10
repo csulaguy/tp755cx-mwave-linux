@@ -183,6 +183,8 @@ struct voice {
 	int gl, gr;		/* current gains, 0..4096 */
 	int rel;		/* releasing */
 	long env;		/* release envelope, 0..65536 */
+	long senv, dk;		/* held decay once looping (plucked/struck), 16.16 per block */
+	int looped;
 };
 static struct voice vo[NVOICE];
 static long agec;
@@ -198,6 +200,22 @@ static void reset_chans(void)
 		ch[c].prog = 0; ch[c].vol = 100; ch[c].expr = 127; ch[c].pan = 64;
 		ch[c].bend = 0; ch[c].sus = 0; ch[c].range = 2;
 	}
+}
+
+/* Plucked and struck instruments fade while held once the sample reaches
+ * its loop (the loop itself is steady). Seconds to fall 1/e at middle C;
+ * 0 = sustain (winds, organs, strings, pads). */
+static double hold_tau(int prog)
+{
+	if (prog <= 7) return 2.5;			/* pianos, EP, harpsichord, clav */
+	if (prog <= 15) return 1.5;			/* chromatic percussion */
+	if (prog >= 24 && prog <= 28) return 2.0;	/* clean guitars */
+	if (prog == 31) return 1.5;			/* harmonics */
+	if (prog >= 32 && prog <= 39) return 1.5;	/* basses */
+	if (prog == 45 || prog == 46 || prog == 47) return 1.2;	/* pizz, harp, timpani */
+	if (prog >= 104 && prog <= 108) return 1.5;	/* sitar..kalimba */
+	if (prog == 112 || prog == 114) return 1.5;
+	return 0;
 }
 
 static void set_pitch(struct voice *v)
@@ -255,6 +273,15 @@ static void note_on(int c, int k, int vel)
 	v->s = s; v->chan = c; v->key = k; v->vel = vel; v->on = 1; v->drum = drum;
 	v->age = agec++;
 	v->env = 65536;
+	v->senv = 65536;
+	v->dk = 65536;
+	if (!drum) {
+		double tau = hold_tau(ch[c].prog);
+		if (tau > 0) {
+			tau *= pow(2.0, (60 - k) / 24.0);
+			v->dk = (long)(65536.0 * exp(-(double)BLOCK / (tau * RATE)));
+		}
+	}
 	set_pitch(v);
 	set_gain(v);
 }
@@ -295,8 +322,12 @@ static void mix(short *out, int n)
 			v->env = (v->env * (v->rel == 2 ? fastk : relk)) >> 16;
 			if (v->env < 64) { v->on = 0; continue; }
 		}
-		gl = (v->gl * v->env) >> 16;
-		gr = (v->gr * v->env) >> 16;
+		if (v->looped && v->dk < 65536) {
+			v->senv = (v->senv * v->dk) >> 16;
+			if (v->senv < 64) { v->on = 0; continue; }
+		}
+		gl = (((v->gl * v->env) >> 16) * v->senv) >> 16;
+		gr = (((v->gr * v->env) >> 16) * v->senv) >> 16;
 		pos = v->pos; frac = v->frac; inc = v->inc; d = s->d;
 		end = s->le ? s->le : s->len;
 		for (i = 0; i < n; i++) {
@@ -304,6 +335,7 @@ static void mix(short *out, int n)
 			if (pos >= end) {
 				if (!s->le) { v->on = 0; break; }
 				while (pos >= end) pos -= s->le - s->ls;
+				v->looped = 1;
 			}
 			a = d[pos];
 			x = a + (((d[pos + 1] - a) * (long)(frac >> 2)) >> 14);
