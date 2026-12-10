@@ -1,0 +1,31 @@
+#!/bin/sh
+# mwdos: run IBM's Mwave Developers Toolkit (DOS) headless under DOSBox.
+#   mwdos DIR 'MWASM -g FOO.MWA' 'MWLINK -g FOO.CTL' ...
+# DIR is mounted as C:\SRC; each command's screen output is printed.
+# The toolkit is unpacked from ibm/mdk on first use into ~/.cache/mwdk.
+set -e
+here=$(cd "$(dirname "$0")" && pwd); repo=$(dirname "$here")
+tk=${MWDK:-$HOME/.cache/mwdk}
+if [ ! -f "$tk/BIN/MWAS1.EXE" ]; then
+  t=$(mktemp -d); for i in 1 2 3; do unzip -q -o -d "$t/z$i" "$repo/ibm/mdk/mdkwin_$i.zip"; done
+  python3 -I "$repo/tools/is3x.py" "$t/x" "$t"/z*/*.Z >/dev/null
+  mkdir -p "$tk"; cp -r "$t/x/bin" "$tk/BIN"; cp -r "$t/x/include" "$tk/INCLUDE"; cp -r "$t/x/lib" "$tk/LIB"; cp -r "$t/x/dsp" "$tk/DSP"
+  rm -rf "$t"
+fi
+cp "$here/SCR.COM" "$tk/BIN/"
+src=$(cd "$1" && pwd); shift
+run=$(mktemp -d); conf=$run/dosbox.conf
+{
+  printf '[sdl]\noutput=surface\n[dosbox]\nmemsize=31\n[cpu]\ncycles=max\n[mixer]\nnosound=true\n[speaker]\npcspeaker=false\n[autoexec]\n'
+  printf 'mount c "%s"\nmount d "%s"\nc:\nset PATH=C:\\BIN;Z:\\\nset MWAVETK=C:\\\nset MWINCLUDE=C:\\INCLUDE;D:\\\nset MWLIBS=C:\\LIB\nset TMP=D:\\\nd:\n' "$tk" "$src"
+  n=0; for c in "$@"; do n=$((n+1)); printf 'cls\n%s\nSCR\nren SCR.BIN _S%d.BIN\n' "$c" $n; done
+  printf 'exit\n'
+} | sed 's/$/\r/' > "$conf"
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy dosbox -conf "$conf" >"$run/log" 2>&1 || true
+n=0; for c in "$@"; do n=$((n+1)); f="$src/_S$n.BIN"
+  [ -f "$f" ] && python3 -I -c "
+import sys;d=open(sys.argv[1],'rb').read()[::2].decode('cp437')
+for i in range(25):
+    l=d[i*80:i*80+80].rstrip()
+    if l and not l.endswith('>SCR'): print(l)" "$f"; rm -f "$f"; done
+rm -rf "$run"

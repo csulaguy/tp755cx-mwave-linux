@@ -401,3 +401,6 @@ All unpack except bin/MEIO.DLL (spans disks). Contents:
 - tw*/: 44 example tasks in source (.MWA), 8 with assembler listings (.LST) giving address,
   24-bit opcode, decoded fields, cycle count and source per line: a reference for decoding
   IBM's DSP code. query/MWQUERY.DOC, dbgdemo C examples, lib (DSP C runtime).
+- Toolkit runs: mwdev/mwdos drives it in headless DOSBox. Needs MWAVETK, MWINCLUDE (assembler
+  includes) and MWLIBS (linker); MWC needs `-S <include dir>`. RAMPGEN rebuilds to the shipped
+  module (only the build date differs); C compiler verified on dbgdemo/SQWV.C.
