@@ -1,0 +1,58 @@
+                          Macromedia Wave Patch
+
+Mwave Thinkpad Patch for: MACROMEDIA WAVE FILES problem
+=========================================================================
+
+This patch is intended to fix the following problem:
+                               MACROMEDIA WAVE FILES DON'T PLAY CORRECTLY
+
+This patch is intended for limited distribution to IBM customers.  It has
+received only limited testing before releasing by IBM, therefore it is
+suggested that any critical data on your hard drive be backed up before
+applying it.  This patch will become obsolete with the next release of
+Mwave code.
+
+Patch Scope
+===========
+This patch is intended for Mwave version 2.2, 2.2.1, or 2.3
+running under Windows NT 4.0.
+
+Patch Contents
+==============
+
+        MWDMW32.DLL      121,856  97-10-06      03:18PM
+        README.TXT       Instruction file (this file)
+
+Patch Prerequisites
+===================
+Mwave version 2.2, 2.2.1, or 2.3 must be loaded on your computer
+running under Windows NT 4.0.
+
+Patch Instructions
+==================
+1. Open the Windows EXPLORER
+   Click on MY COMPUTER
+   Click on TOOLS --> FIND --> FILES OR FOLDERS
+   Type in the NAMED field= mwdmw32.dll
+   Click on FIND NOW
+   record the path name under the IN FOLDER field that contains
+   the "mwdmw32.dll" file:
+                          Example: " c:\mww32\bin "
+
+2. Insert the PATCHED DISKETTE into the diskette drive A:
+
+3. Open the MS Dos COMMAND PROMPT
+   Go to the recorded path name found above
+   Example:
+           C:
+           CD\
+           CD MWW32\BIN
+
+4.         REN MWDMW32.DLL MWDMW32.OLD
+           COPY A:\MWDMW32.DLL
+
+5. Remove the PATCHED DISKETTE from the diskette drive A:
+
+6. Re-boot the machine
+
+** END OF FILE **

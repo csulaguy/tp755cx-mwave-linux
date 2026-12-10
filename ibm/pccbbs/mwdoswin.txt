@@ -1,0 +1,171 @@
+Mwave Support 2.22 for DOS/Windows on IBM Thinkpads
+
+ Revised 01/29/97
+ by Jim Wilkerson
+
+This procedure is for the Mwave version 2.22 drivers on the IBM Thinkpad
+755CE/CD/CsE/CV/CDV/CX and 760C/CD/E/ED.  It is designed to work as is for
+PC DOS 5.02, 6.1, 6.3, and 7.0 and MS Windows 3.1/3.11.
+
+The files listed in this procedure are available from the IBM PC Company BBS at
+phone: (919) 517-0001, anonymous ftp: ftp.pcco.ibm.com, and World Wide Web
+site: http://www.pcco.ibm.com.
+
+The Thinkpad should be placed on AC power and logged off of any network
+connections prior to beginning the Mwave installation.  Failure to do so can
+cause various inconsistencies in the Mwave installation which will prevent
+Mwave from functioning normally.  After successful installation, the Thinkpad
+can be run as it was before.
+
+Obtain the files from IBM as shown in the following table.  Place the files
+into a temporary directory, run each and follow the instructions to create the
+diskettes as listed.
+
+
+
+ ö¿¿¿¿¿¿¿¿¿¿¿¿Å¿¿¿¿¿¿¿¿¿Å¿¿¿¿¿¿¿¿¿¿Å¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿ë
+ ©File Name   ©File Size©File Date ©          Description                  ©
+ â¿¿¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿Ü
+ ©SYTPE144.EXE©  373097 © 12/04/96 ©System Update Disk v1.44               ©
+ ©            ©         ©          ©755CE/CsE/CD/CDV/CV/CX                 ©
+ â¿¿¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿Ü
+ ©SYTPF124.EXE©  408375 © 12/04/96 ©System Update Disk v1.24 - TP 760C and ©
+ ©            ©         ©          ©L Series                               ©
+ â¿¿¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿Ü
+  SYTPG106.EXE   772762   01/28/97  System Update Disk v1.06 - TP 760E Series
+                                    except 9546-U9A and 9546-U9B (XGA Models)
+
+  SYTPH101.EXE ¿¿449573¿ ¿12/19/96¿ System¿Update¿Disk¿v1.01¿-¿TP¿760E/ED¿¿Ü
+                                    9546-U9A and 9546-U9B (XGA Models)     ©
+
+ ©UTTPG201.EXE©  319910 © 06/04/96 ©Utility Disk 2 v3.32 - TP 755 Only     ©
+ â¿¿¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿Ü
+ ©UTTPGWIN.EXE©  904969 © 10/31/96 ©Utility Disk Win3.1/Win95 365X/XD, 560,©
+ ©            ©         ©          ©760 all                                ©
+ â¿¿¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿Ü
+ ©UTTPGDOS.EXE©  394200 © 10/31/96 ©Utility Disk DOS 560, 760 all          ©
+ â¿¿¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿Ü
+ ©MWW222-1.EXE© 1294806 © 10/18/96 ©Thinkpad Mwave for Windows Disk 1      ©
+ â¿¿¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿Ü
+ ©MWW222-2.EXE© 1372273 © 10/18/96 ©Thinkpad Mwave for Windows Disk 2      ©
+ â¿¿¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿Ü
+ ©MWW222-3.EXE© 1151806 © 10/18/96 ©Thinkpad Mwave for Windows Disk 3      ©
+ â¿¿¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿Ü
+ ©MWMIDIW1.EXE©  355852 © 10/17/96 ©Thinkpad Mwave Windows MIDI Support    ©
+ â¿¿¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿Ü
+ ©MWMIDI-2.EXE© 1381470 © 10/17/96 ©Thinkpad Mwave MIDI Samples Disk 1     ©
+ â¿¿¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿Ü
+ ©MWMIDI-3.EXE© 1381216 © 10/17/96 ©Thinkpad Mwave MIDI Samples Disk 2     ©
+ â¿¿¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿Ü
+ ©MWMIDI-4.EXE© 1331687 © 10/17/96 ©Thinkpad Mwave MIDI Samples Disk 3     ©
+ â¿¿¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿Ü
+ ©MWMIDI-5.EXE© 1358728 © 10/17/96 ©Thinkpad Mwave MIDI Samples Disk 4     ©
+ â¿¿¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿Ü
+ ©MWMIDI-6.EXE©  560187 © 10/17/96 ©Thinkpad Mwave MIDI Samples Disk 5     ©
+ á¿¿¿¿¿¿¿¿¿¿¿¿à¿¿¿¿¿¿¿¿¿à¿¿¿¿¿¿¿¿¿¿à¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿É
+
+
+*** System Update ***
+
+Consult the README file on the System Update disk for the respective system
+being used and follow the instructions for use.
+
+
+*** Installing Thinkpad Utilities ***
+
+Install the Thinkpad Utilities by running the INSTALLW program from either the
+Utility diskette 1 v3.32 (755 Series) or the Utility Disk Win3.1/Win95
+(760 Series). Follow the instructions for installation.
+
+
+*** Installing Mwave Support ***
+
+Start Windows and run the SETUP program on the Thinkpad Mwave for Windows
+Disk 1. Follow the instructions and install both disks.  Restart Windows for
+the changes to take effect.
+
+Note: Native DOS support is now installed through the Windows installation
+      beginning with this version of Mwave.  DOS programs which require
+      sound/modem support can also be run from within Windows as either a
+      windowed or a full screen session.
+
+The Following line will line will be added to the CONFIG.SYS file:
+
+                DEVICE=C:\MWW\MANAGER\MWDP0400.EXE
+
+The following lines should be added/appended in the AUTOEXEC.BAT in the root
+of the bootable drive:
+
+
+                SET MWPATH=C:\MWD\DLL;C:\MWD\MWGAMES;C:\MWW\DSP
+                SET BLASTER=A220 I5 D1
+                SET MWROOT=C:\MWW;
+                SET LIBPATH=C:\MWW\MANAGER
+                SET PATH=...;C:\MWW\DLL;
+
+
+Another line:
+
+                CALL MWAVE START NOSHOW
+
+will also be added, it is needed for DOS games and other DOS only
+applications.  It is not necessary if only Windows will be used on the system.
+
+
+Note: If an application alters the AUTOEXEC.BAT in any manner, make sure that
+      these lines are still present.  Mwave will not function properly without
+      them.
+
+For MIDI support, run the SETUP program on the Thinkpad Mwave Windows MIDI
+Support Disk.  When the program asks for 'Disk 2', insert Thinkpad MIDI
+Samples Disk 1.  For 'Disk 3' use MIDI Samples Disk 2 and so on through all
+five MIDI samples diskettes.
+
+
+***  Miscellaneous Application Considerations ***
+
+For communications programs that do not have a specific selection for the
+Mwave modem, choose a Hayes compatible.
+
+For the modem to function with telecommunications/fax programs, it must be
+initialized with the Mwave Modem icon in the Mwave folder.  The modem will
+show up in the Task List and can be switched to if necessary.
+
+For CD audio on the 755CD/CDV and 760CD to function, go into the Mwave Audio
+Mixer in the Mwave Thinkpad folder and select CD as the input source.
+
+If Audio is playing and an incoming telephone signal is detected by the modem,
+then the Mwave Manager will terminate the Audio automatically to free up the
+the necessary Mwave resources for the Discriminator/Modem.  Audio should resume
+after the Modem is through with its process (telephone, FAX, or Modem).
+
+It is possible to use a PCMCIA modem and the DSP modem at the same time
+providing that there is an available interrupt for the modem or if neither the
+Serial port nor the Infrared are enabled.  Use the Thinkpad Features to
+disable Infrared and Serial support.
+
+
+***  Other Mwave Fixes and Utilities ***
+
+The following is a list and description other Mwave fixes and enhancements that
+are available from the IBM PC Company BBS and other vendors.
+
+
+  ö¿¿¿¿¿¿¿¿¿¿¿¿Å¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿ë
+  ©File Name   ©Description                                    ©
+  â¿¿¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿Ü
+  ©FWVMW058.EXE©Updated FaxWorks Callcenter for Windows.       ©
+  ©            ©Necessary for full function with Mwave.        ©
+  â¿¿¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿Ü
+  ©MWAVERAS.EXE©Updated MODEM.INF for RAS and WFWG.            ©
+  ©            ©For version 1.10 and 2.0 Mwave.                ©
+  â¿¿¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿Ü
+  ©MWVOD100.EXE©Upgrade to allow Voice Over Data               ©
+  ©            ©capability.  For version 2.0 Mwave only.       ©
+  â¿¿¿¿¿¿¿¿¿¿¿¿§¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿Ü
+  ©MDM.ZIP     ©Fix for Lotus modem aware applications         ©
+  ©            ©and the Mwave Modem.  For v2.0 Mwave.          ©
+  ©            ©Available from Lotus BBS at 415-691-0401.      ©
+  á¿¿¿¿¿¿¿¿¿¿¿¿à¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿É
+
+

@@ -1,0 +1,256 @@
+IBM ThinkPad                                        June  22, 1998
+Mwave DSP Features Diskette for Windows 95/98
+
+Version 2.25a
+======================================================================
+
+What This Diskette Does
+-----------------------
+This diskette provides a Modem driver for Windows 95/98 users.
+The following ThinkPad models are supported.
+
+    - ThinkPad 755CD, 755CDV, 755CE, 755CSE, 755CV and 755CX
+    - ThinkPad 760C, 760CD, 760E, 760ED, 760XD and 765D
+
+Summary of Changes
+------------------
+Where: <n.nn>  Diskette version (for example, 1.00 means Version 1.00)
+        (New)  New function or enhancement
+        (Fix)  Correction to existing function
+        (Restriction)  Remaining restriction
+<2.25a>
+ - (New) Windows 98 Support.
+
+<2.25>
+ - (New) 33.6K bps Modem speed (V.34) support.
+ - (Restriction)
+         All sound functions(including MIDI, WAV and CD play)
+         are not supported when modem is working at 33.6Kbps.
+         There may be performance degradation at the case of
+         Internet communication with background sound pushing from Web site,
+        even if the sound is actually not coming from speaker.
+ - (Restriction)
+         Modem works slower speed when modem started by such as
+         incoming call while sound functions(MIDI, WAV and CD play) are working.
+ - (Restriction)
+         The modem name in Windows 95 has changed to
+         "ThinkPad 33.6 Data Fax VOD Modem."
+         Use the new name if the Windows 95 dialer program or
+         other Windows 95 applications cannot recognize
+         the current modem name. Also when we change the modem
+         name, Win95 forgets all of your Dial up Networking phone
+         numbers/TCPIP/DNS addresses that are attached
+         to the DUN icons. These numbers should be recorded before you
+         upgrade the code, and must be reentered after the upgrade
+         has taken place. Otherwise all the dial up networking icons
+         will malfunction until the missing numbers are reentered.
+
+<2.24>
+ - (Fix) Faxworks sometimes fails to receive a first fax memo
+         in suspend mode when wakeup on ring is used.
+
+<2.22>
+ - (Fix) Modems that do not conform to the V.34 specifications
+         have poor connectivity.
+ - (Fix) If you use a 28800bps modem,
+         some wave files do not make sound in Windows 95.
+ - (New) An uninstall function is added.
+ - (New) The new "Mwave Quick Tests" application helps isolate
+         Mwave problems quickly.
+ - (Fix) A general protection fault (GPF) problem during suspend mode.
+ - (Fix) Some wave files of a particular frequency do not run.
+ - (Fix) Some class-1 fax-related problems.
+ - (Restriction)
+         If Mwave Release 2.22 is installed on the previous
+         Mwave file, the shutdown and "Exit to DOS" option from the
+         Start button in Windows 95 might cause an error.
+         To recover, put the "Exit to DOS" pif file in the
+         Windows directory, edit the file to change
+         references to the MWD directory to MWW, and change
+         the Mwave board driver to MWD50430.EXE.
+ - (Restriction)
+        To obtain sound, some games may require
+        the SET BLASTER statement, which include a T3 parameter,
+        in the CONFIG.SYS file.
+ - (Restriction)
+        If you used the "Exit to DOS Mode" in the preloaded
+        Windows 95, some DOS modem application may not work
+        because the COM port is not in the BIOS data area.
+
+Installation Guide
+------------------
+Refer to the "INSTALLATION NOTES" in the README.TXT file in the
+number-1 diskette.
+
+Note: If you are installing the Mwave feature in your ThinkPad
+computer for the first time, you also need to install the Mwave DSP
+      Features Diskette for MIDI for Windows.
+      There are six MIDI diskettes.
+
+
+Installing the latest version of Mwave DSP for Windows 98
+---------------------------------------------------------
+
+Required for the following systems:
+- ThinkPad 760C, 760CD, 760E, 760ED, 760XD, & 765D.
+
+If your ThinkPad is listed above and a version of the ThinkPad Mwave
+for Windows 95 is already installed ( a version earlier than 2.25
+(you will need to upgrade it to the latest version found on IBM's
+Web site.  Older versions of Mwave DSP will not function properly
+and will prevent your ThinkPad from using the power management
+features under Windows 98.  Before upgrading your Mwave software,
+you will need to download the updated Mwave DSP Features Diskettes
+(version 2.25a) for Windows 95 off of IBM's Web site.
+
+Note:
+It is highly recommended that you install the latest version
+of ThinkPad Mwave DSP BEFORE upgrading your ThinkPad to Windows 98.
+
+1.4.1  Installing the latest version of Mwave DSP before upgrading
+       to Windows 98. (6-7 min)
+
+To install Mwave DSP on your ThinkPad under Windows 95, please follow
+the instructions provided below:
+
+ 1. Start Windows 95.
+ 2. Insert Disk 1 of the Mwave DSP Features Diskette for Windows 95
+    into the diskette drive.
+ 3. Click: Start => Run.
+ 4. Type A:\SETUP in the 'Open' field and click on [OK].  This will
+    start the Mwave ThinkPad Setup program.  Follow the instructions on
+    the screen.
+ 5. If the Mwave Setup program detects a previous version installed,
+    for the best results, it's recommended that you allow the Setup
+    program to remove the older version before installing the newer
+    one.  Select the "Uninstall all of Mwave ThinkPad System
+    (recommended)" and click [OK].
+ 6. When the Setup program has completed uninstalling the older version,
+    remove Disk 1 from the diskette drive, and click on [OK] to restart
+    your computer.
+ 7. After your computer restarts, Windows 95 will detect new hardware.
+    Insert Disk 1 of the Mwave DSP Features Diskette for Windows 95
+    into the diskette drive.
+ 8. When the "New Hardware Found" window appears on your screen, select
+    "Driver from disk provided by hardware manufacturer" option and click
+    on [OK].
+ 9. Confirm the drive letter is A:\ in the dialog box, and click on [OK].
+10. When prompted, choose the path to copy the files to - we recommend
+    using the provided default path  (C:\MWW).  When done, click on [OK].
+11. Please follow the instructions presented to you on your screen.
+    Insert disk 2 and disk 3 into the diskette drive when prompted to by
+    the Setup program. .  After inserting each disk, confirm the drive
+    letter is A:\ in the dialog box, and click on [OK].
+12. When the installation is complete, remove any disk from the
+    diskette driver, and click on [Yes] for the Setup program to restart
+    your computer.
+13. Once you have upgraded your computer to Windows 98, you will need
+    to apply a fix provide by Microsoft.
+
+**** IMPORTANT****
+When a ThinkPad that has Mwave telephony and audio functionality returns
+from Standby(suspend), the system will show a loss of audio and modem
+capability.  To correct this problem, you must install a fix provided
+by Microsoft. Please visit http://www3.pc.ibm.com/support?page=DSHY-3PGTDY
+and download the Mwave APM Patch.
+
+1.4.2  Installing the latest version of Mwave DSP AFTER upgrading to
+       Windows 98.  (9-10 min)
+
+To install Mwave DSP on your ThinkPad under Windows 98, please follow
+the instructions listed below:
+
+1.  Start Windows 98.
+2.  Click: Start => Settings => Control Panel.
+3.  Double-click on the 'System' icon, then click on the
+    'Device Manager' tab.
+4.  Next, locate the "IBM Mwave Digital Signal Processors" entry and
+    click on the '+' next to it.   Then double-click on "IBM ThinkPad
+    Mwave DSP".  This will open up a 'Properties" window of the Mwave
+    DSP device.
+5.  Disable this device by clicking on the checkbox labeled, 'Disable
+    in this hardware profile', then click on [OK].  Click on [Close] on
+    the Device Manager window. Close Control Panel.   Shutdown Windows 98
+    so that it powers off your ThinkPad and then restart your computer.
+6.  When the IBM logo appears for the first time, you should hear two
+    beeps.  The IBM logo will appear for a second time and will launch
+    the Windows 98 splash screen.
+7.  Next, insert Disk 1 of the Mwave DSP Features Diskette for Windows
+    95 into the diskette drive.
+8.  Click: Start => Run.
+9.  Type A:\SETUP in the 'Open' field and click on [OK].  This will
+    start the Mwave ThinkPad Setup program.  Follow the instructions
+    presented to you on the screen by the Setup program. During this
+    section of the Mwave install, you will be prompted with a message
+    that says "A Mwave installation has been detected.  This install
+    will over write, upgrade, your existing install.  Do you want to
+    continue?"  Click on the 'Yes' button.  You will then be prompted
+    to reboot your machine.  Click on 'OK.'
+10. The Mwave Setup program will detect a previous version already
+    installed.  For the best results, it's recommended that you allow
+    the Setup program to remove the older version before installing
+    the newer one.  Select the "Uninstall all of Mwave ThinkPad
+    System (recommended)" option and click [OK].
+11. When the Setup program has completed uninstalling the older
+    version, remove Disk 1 from the diskette drive, and click on [OK]
+    to restart your computer. When the IBM logo appears for the first
+    time, you may hear two beeps.  The IBM logo will appear for a
+    second time and will launch the Windows 98 splash screen.
+12. After the next restart, an "Unknown Device" will be detected
+    by the operating system.  Insert Disk 1 into the diskette drive
+    and click on [Next].
+13. Click on [Next] for the next 4 window boxes that appear on
+    the screen - this will start copying files to your computer.
+14. When prompted, choose the path to copy the files to - we
+    recommend using the provided default path (C:\MWW).  When done,
+    click on [OK].
+15. Please follow the instructions presented to you on the screen.
+    Insert disk 2 and disk 3 into the diskette drive when prompted
+    to by the Setup program.  After inserting each disk, confirm the
+    drive letter is A:\ in the dialog box, and click on [OK].
+16. When the installation has completed, remove any disk from the
+    diskette drive, and click [YES] for the  Setup program to restart
+    your machine.
+17. After your machine has restarted, Windows will detect Mwave
+    devices in the system.  Perform the instructions under step 2 and
+    step 3 again.
+18. The "IBM ThinkPad Mwave DSP" entry should have a red "x" mark
+    to the left of it.  Double click on this entry to open up its
+    "Properties" window.  Click on [Enable Device].
+19. Click on [NO] when the window to restart your computer appears
+    on the screen.  Next, click on [OK] to close the "Properties"
+    window, then click on [YES] to restart your machine.
+
+Note:
+You will need to perform steps 2, 3, 17, and 18 two successive times.
+
+20. When the IBM logo appears for the first time, you should hear
+    two beeps.  The IBM logo will appear for a second time and will
+    launch the Windows 98 splash screen.  The operating system will
+    now detect and configure all of the Mwave components on your computer.
+21. Click: Start=>Run.
+22. Type C:\MWW\install\setup in the 'Open' field and click on [OK],
+    where C:\MWW is the default path or the location that you provide
+    to copy the files to under step 13.
+23. Click on [OK] to confirm the installation has completed - this
+    will make the Mwave applications accessible from the Start Menu.
+
+Note:   If you are installing Mwave DSP software on your ThinkPad
+for the first time or if the MIDI is not functional, you will need
+to install the Mwave DSP MIDI Features for Windows. This is a
+separate installation and will require six diskettes.  For
+installation instructions, please refer to the text file that
+accompanies the MIDI feature diskettes.
+
+**** IMPORTANT****
+When a ThinkPad that has Mwave telephony and audio functionality
+returns from Standby(suspend), the system will show a loss of
+audio and modem capability.  To correct this problem, you must
+install a fix provided by Microsoft.  To obtain this fix, please
+visit http://www3.pc.ibm.com/support?page=DSHY-3PGTDY
+and download the Mwave APM Patch.
+
+Trademarks
+----------
+IBM, ThinkPad, and Mwave are trademarks of IBM Corporation.
+Microsoft and Windows are trademarks of Microsoft Corporation.

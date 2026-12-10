@@ -421,3 +421,18 @@ All unpack except bin/MEIO.DLL (spans disks). Contents:
   rebuilds dsp/ from IBM's modules: syni.img, all .sym identical; play.img differs (shipped
   copy predates the class-4 relocation fix) - rebuilt one needs a test with --pcm-only.
 - Beta TODO noted: mwpcmctl hardcodes DSP base 0x4e30 (this unit's BIOS config).
+
+### IBM's NT, Win95/98 and OS/2 Mwave packages (2026-12-10)
+From the pccbbs/mobiles mirror (index: john.ccac.rwth-aachen.de:8000/ftp/mirrors/ps2supersite.homedns.org/pccbbs/mobiles/00index.txt),
+saved in ibm/pccbbs/. All are Sydex floppy images: `x86dos FILE.exe out.img $'\r\r\r\rY\r\r\r\r\r'`,
+then `analysis/fat12.py out.img DIR`, then `tools/szdd.py DIR/*_` (MS COMPRESS; headers don't keep
+the last letter, szdd.py guesses it from the extension).
+- NT (mwnt336*, 755CD/CDV/CE/CSE/CV/CX and 760s): small kernel driver MWAVE.SYS (21 KB) + user-mode
+  MWAVESRV.EXE/MWAVE.DLL manager, MEIO_*, MWSYNTH.DLL (MIDI synth), MWSOUND.DLL, MWMIXER.DLL, plus
+  the DSP modules (*.DSP, incl. SYN22K, INT2244S, MIXERxx). Same split as our Linux driver.
+- Win95/98 2.25a: InstallShield 3 .LIB archives per component (MANAGER, MIDI32, ...), not unpacked yet.
+- IBM's DOS support is Sound Blaster 1.5 emulation (SET BLASTER=A220 I5 D1; IRQ/DMA set in Windows),
+  no MPU-401/General MIDI at 330: matches the user's memory that games don't detect GM. DOS music
+  came from the DSP's OPL3 emulation (FM22OPL3).
+- MIDIMAP.CFG is the standard Windows MIDI Mapper file; MWWTTBL*.DLL is the modem country table.
+  IBM's program-to-sample map is still not found (next places: MWSYNTH.DLL, Win95 MIDI32).
