@@ -323,3 +323,15 @@ Probed by playing synthetic data and reading SYN22K's output ring (RES.SBUF) fro
   phase-inverts one channel. Words +6/+7 do nothing measurable.
 - Samples are peak-normalized to 8 bits; the boost is removed in the level word (smp.gadj).
 User verdict on the result: "sounds a FUCKTON better".
+
+### OSS /dev/dsp + /dev/mixer: mwdsp module (2026-12-10)
+- `mwpcmctl up` loads play.img (test.sh's chain) with `mwplay --hold`, then soundcore + mwdsp.o
+  (params: io, ring, ringsz, vgpc, firstdac from play.sym). Kernel 2.2.20, gcc 2.95.
+- write(): U8/S16_LE, mono/stereo, 4-48 kHz -> 44.1 kHz stereo S16 (linear resampler) into a
+  64 KB kernel buffer. A jiffy timer keeps the DSP ring 8 KB (~46 ms) ahead of CDDAC000's
+  DPTR with mwplay's ring + mirror + pull-back scheme. Idle (closed): FIRSTDAC = 0, timer off.
+- /dev/mixer: VOLUME and PCM -> VGPC gain (Q15, square law).
+- Exclusive with the synth (lock + module check). `mwpcmctl down` only powers off a DSP that
+  mwdsp owns (it once powered the DSP off under a running mwtrk with live DMA; machine survived).
+- Verified by the user: test tones, WAV, and mpg123 play. Not done: mmap, capture, mixing
+  several streams (esd could), synth + PCM at once (needs a DSP mixer task).
