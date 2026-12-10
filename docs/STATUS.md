@@ -250,3 +250,15 @@ samples fetched by DMA through DMARQST/SDMARQST) is not decoded yet.
 - Pitch sweep (syn10, before the hang): with the pitch field stepped
   0 -> 0x6800 the voice barely advanced (DMA already stalled), so no
   calibration yet.
+
+### SYN22K voice playback works (2026-12-10)
+- VCB c08/c09 = phys address of a **page frame table**: 6-byte entries {phys lo, phys hi, len words}
+  (`mwdmat pft` builds one: 4 KB pages 1..15 of the mwdma buffer). c0a = entries before loop,
+  c0b/c0c = loop PFT address, **c0d = loop length in entries** (too large -> DSP reads sample data as
+  addresses, DMAs from junk, and the DSP is wedged until a real power-off).
+- Steady tone heard. c18/c19 = current host fetch address, c10..c12 = current PFT entry / remaining.
+- c05 pitch: 0x1000 = one octave; pitch 0 = 11025 samples/s. Fetch rate tracks 2^(p/0x1000) up to
+  ~16.5k samples/s (~33 KB/s), then saturates; at +1 octave (22050/s) the voice stalls completely
+  (ERRIDENT stays 0). Likely the per-frame DMA packet budget (STRIDE table at OS 0x100 is all zero;
+  IBM's CHANGEDMA sets STRIDE[slot] = PACKET | MAXPAK<<11).
+- `poweroff` over telnet must be `nohup poweroff &`; a plain background job dies with the session.
