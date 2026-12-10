@@ -208,9 +208,61 @@ static int wav_frame(double *l, double *r)
 }
 
 /* next 44.1 kHz stereo frame; returns 0 at end of source */
+/* Fast path for 16-bit 22050 Hz input at unity gain: buffered reads and
+   integer 2x interpolation (the double path cost most of a Pentium 75). */
+static unsigned char rbuf[4096];
+static int rbn, rbp, fph, fhave;
+static long fpl, fpr, fcl, fcr;
+
+static int rd_frame16(long *l, long *r)
+{
+	int fb = wch * 2;
+	unsigned char *p;
+	if (wleft < fb) return 0;
+	if (rbn - rbp < fb) {
+		int k = rbn - rbp, got;
+		memmove(rbuf, rbuf + rbp, k);
+		got = fread(rbuf + k, 1, sizeof rbuf - k, wav);
+		rbn = k + (got > 0 ? got : 0);
+		rbp = 0;
+		if (rbn < fb) { wleft = 0; return 0; }
+	}
+	p = rbuf + rbp;
+	rbp += fb;
+	wleft -= fb;
+	*l = (short)(p[0] | (p[1] << 8));
+	*r = wch == 2 ? (short)(p[2] | (p[3] << 8)) : *l;
+	return 1;
+}
+
+static int next_frame_fast(short *L, short *R)
+{
+	if (!fhave) {
+		if (!rd_frame16(&fpl, &fpr)) return 0;
+		if (!rd_frame16(&fcl, &fcr)) { fcl = fpl; fcr = fpr; }
+		fhave = 1;
+		fph = 0;
+	}
+	if (fph == 0) {
+		*L = (short)fpl; *R = (short)fpr;
+		fph = 1;
+		return 1;
+	}
+	*L = (short)((fpl + fcl) >> 1); *R = (short)((fpr + fcr) >> 1);
+	fph = 0;
+	fpl = fcl; fpr = fcr;
+	if (!rd_frame16(&fcl, &fcr)) {
+		if (fhave == 2) return 0;
+		fhave = 2;	/* source ended: play out the last frame */
+	}
+	return 1;
+}
+
 static int next_frame(short *L, short *R)
 {
 	double l, r;
+	if (wav && wbits == 16 && wrate == 22050 && gain == 1.0)
+		return next_frame_fast(L, R);
 	if (!wav) {
 		double s = sin(phase) * 12000.0;
 		phase += 2 * M_PI * tone_hz / 44100.0;
@@ -248,6 +300,7 @@ static int next_frame(short *L, short *R)
 
 static double mtime(void) { struct timeval t; gettimeofday(&t, 0); return t.tv_sec + t.tv_usec / 1e6; }
 static double tlast, tfill;
+#define MIRROR 8192UL	/* bytes of mirror kept up to date (~46 ms) */
 static int capped, ncap;
 static unsigned long retries;
 
@@ -509,7 +562,12 @@ int main(int argc, char **argv)
 			frames++;
 			if (w + n * 2 >= half || n == 512 || freeb < 4) {
 				mw_dwrite(base, (ring + w) / 2, buf, n);
-				mw_dwrite(base, (ring + half + w) / 2, buf, n);
+				/* the DSP only reads the start of the mirror before
+				   it is pulled back, so only that part is copied */
+				if (w < MIRROR) {
+					unsigned long m = n * 2 > MIRROR - w ? MIRROR - w : n * 2;
+					mw_dwrite(base, (ring + half + w) / 2, buf, m / 2);
+				}
 				w += n * 2;
 				if (w >= half) w = 0;
 				n = 0;

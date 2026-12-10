@@ -74,10 +74,10 @@ static void mw_dwrite(unsigned short base, unsigned short addr,
 	unsigned short c = inw(base), a = inw(base + MW_ADDR);
 	unsigned i;
 	outw(c & 0xfb7f, base);
-	for (i = 0; i < n; i++) {
-		outw(addr + i, base + MW_ADDR);
+	/* the data port auto-increments the address (tested 2026-12-10, aitest) */
+	outw(addr, base + MW_ADDR);
+	for (i = 0; i < n; i++)
 		outw(buf[i], base + MW_DATA);
-	}
 	outw(a, base + MW_ADDR);
 	outw(c, base);
 }
@@ -88,10 +88,9 @@ static void mw_dread(unsigned short base, unsigned short addr,
 	unsigned short c = inw(base), a = inw(base + MW_ADDR);
 	unsigned i;
 	outw(c & 0xfb7f, base);
-	for (i = 0; i < n; i++) {
-		outw(addr + i, base + MW_ADDR);
+	outw(addr, base + MW_ADDR);
+	for (i = 0; i < n; i++)
 		buf[i] = inw(base + MW_DATA);
-	}
 	outw(a, base + MW_ADDR);
 	outw(c, base);
 }
