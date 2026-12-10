@@ -167,3 +167,32 @@ writes a WAV to a file or stdout. `mwplay` now takes `-` and streams from a pipe
 On the 755 (Pentium 75) mixing takes about 30% of the CPU. A 15 s pipe run
 gave 0 overruns. `wtplay.sh` wraps it. The DSP-side synth (SYN22K.DSP, with
 samples fetched by DMA through DMARQST/SDMARQST) is not decoded yet.
+
+## 2026-12-10: wavetable DMA (SYN22K) - host side, first findings
+
+- **Hardware.** The DSP reads host memory itself as an ISA bus master. It
+  requests the bus through an ISA DMA channel in cascade mode. On the 755 the
+  BIOS config byte +6 = 7, so the DSP's bus-master channel is DMA 7.
+  Sound Blaster emulation uses DMA 1 separately. The Linux 3780i driver
+  (drivers/char/mwave/3780i.h) has the 3780i bus-master config registers,
+  general-config index 9/0xA: Dma:3, NumTransfers:2, ReRequest:2, MEMCS16.
+  The 755 has the older 2780, configured through the ThinkPad BIOS
+  (mwcfg.h), so that layout is only a guide.
+- **Data port auto-increments** (aitest: write and read). mw_dwrite/mw_dread
+  now set the address once per block.
+- **Page frame table (PFT).** DOSXAPI seg19:0bf3 (request 0x15,
+  dspLockMem) splits a locked host buffer into 6-byte entries:
+  `{phys addr lo, phys addr hi, length in words}`, each entry ending at a
+  4 KB page boundary. It returns 0x2b if the caller's table is too small.
+  The Windows driver (MWSYNLSC.DRV) calls DSPCREATEPFT/DSPLOCKMEM twice per
+  sample bank: first to size the table (count = bytes/6), then to fill it.
+- **MWSYNLSC.DRV.** Strings: mwsynth.ini [Programs] PATCH%d and [Samples]
+  (IBM's GM map lived there; the file isn't in our install). Labels it
+  resolves in SYN22K: VCBSZM/P, CPFM/P, PACKETM/P, MAXPAKM/P, DMASIZEM/P,
+  SYNM_DMA/SYNP_DMA (the two `dma ` chunks), GLOBAL.
+  - DSPCHANGEDMA(task, dma handle, PACKET, 0, MAXPAK, 0, 0) is bandwidth
+    accounting: it sets the OS's IDMAPKTS/SDMA_CYC, no addresses.
+  - Up to 16 voice control blocks (VCBSZ = 0x28 words) are allocated as DSP
+    segments and linked. GLOBAL+0xC/+0xE hold list heads. GLOBAL+0x10 is a
+    host<->DSP handshake: the host writes 1 or -1 and polls until the DSP
+    clears it, up to 100 tries.
