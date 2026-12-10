@@ -1,0 +1,15 @@
+#!/bin/sh
+# Install mwmidi (Mwave DSP wavetable MIDI player) on a ThinkPad 755 (Debian woody, 2.2.20).
+# Needs: gcc, kernel headers in /usr/src/kernel-headers-2.2.20, IBM samples in /opt/mwave/samples.
+set -e
+cd `dirname $0`
+[ `id -u` = 0 ] || { echo "run as root"; exit 1; }
+[ -d /opt/mwave/samples ] || echo "warning: /opt/mwave/samples (IBM instrument WAVs) not found"
+make -C src
+mkdir -p /opt/mwave/syn
+for f in mwprobe mwplay mwpeek mwdmat mwsyn mwtrk mwdma.o; do cp src/$f /opt/mwave/syn/; done
+cp dsp/syni.img dsp/syni.sym /opt/mwave/syn/
+install -m 755 mwsynctl /opt/mwave/syn/mwsynctl
+install -m 755 mwmidi /usr/local/bin/mwmidi
+ln -sf /opt/mwave/syn/mwtrk /usr/local/bin/mwtrk
+echo "installed: mwmidi FILE.MID [VOICES] [VOLUME%]   and   mwtrk [FILE.MID | DIR]"

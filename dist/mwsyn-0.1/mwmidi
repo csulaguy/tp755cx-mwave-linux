@@ -1,0 +1,14 @@
+#!/bin/sh
+# mwmidi - play a General MIDI file on the Mwave DSP wavetable synth (IBM SYN22K).
+#   mwmidi FILE.MID [VOICES 1-16, default 8] [VOLUME %, default 100]
+D=/opt/mwave/syn
+MID="$1"; NV=${2:-8}; VOL=${3:-100}
+[ -r "$MID" ] || { echo "usage: mwmidi FILE.MID [VOICES] [VOLUME%]"; exit 2; }
+$D/mwsynctl up || exit 1
+trap '' INT
+$D/mwsyn -n $NV -v $VOL -s $D/syni.sym "$MID" &
+P=$!
+trap "kill $P 2>/dev/null" INT TERM
+wait $P
+sleep 1
+$D/mwsynctl down

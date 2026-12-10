@@ -1,0 +1,35 @@
+#!/bin/sh
+# mwsynctl up|down - bring IBM's SYN22K wavetable synth up or down on the Mwave DSP.
+# SAFE ORDER (the wrong order can hard-hang the 755): load the DSP with DMA ch7
+# masked -> cascade ch7 -> notes -> mask ch7 -> DSP off.
+D=/opt/mwave/syn
+SYM=$D/syni.sym
+LOG=/tmp/mwsynctl.log
+[ `id -u` = 0 ] || { echo "mwsynctl: run as root"; exit 1; }
+cd $D || exit 1
+case "$1" in
+up)
+  grep -q '^mwdma ' /proc/modules || insmod $D/mwdma.o || exit 1
+  s() { awk -v n="$1" '$1==n {print $2}' $SYM; }
+  h() { printf %x $((0x$1 + $2)); }
+  SYN=`s TASK.SYN22K.dds`; INT=`s TASK.INT2244.dds`; VGPC=`s RES.VGPC`; SBUF=`s RES.SBUF`; IOUT=`s RES.IOUT`
+  ./mwdmat mask >/dev/null
+  for try in 1 2 3; do
+    ./mwprobe --on >/dev/null
+    ./mwplay 0x4e30 $D/syni.img $SYM --hold -q --meio 0000,00ff \
+      --poke `h $SYN 0x20`=`h $SBUF 1` \
+      --poke `h $INT 0xc4`=`h $SBUF 1` --poke `h $INT 0xc6`=`h $IOUT 1` \
+      --poke `h $VGPC 4`=`h $IOUT 1` --poke `h $VGPC 6`=100 \
+      --task INT2244 --task SYN22K > $LOG 2>&1
+    if grep -q "SYN22K linked" $LOG && ! grep -q "ERRIDENT 0*[1-9a-f]\|STOPPED" $LOG; then
+      sync; ./mwdmat cascade >/dev/null; exit 0
+    fi
+    ./mwprobe --off >/dev/null 2>&1; sleep 1
+  done
+  echo "mwsynctl: DSP setup failed, see $LOG"; exit 1;;
+down)
+  ./mwdmat mask >/dev/null
+  ./mwprobe --off >/dev/null 2>&1
+  sync;;
+*) echo "usage: mwsynctl up|down"; exit 2;;
+esac
