@@ -1,4 +1,10 @@
-# mwsyn 0.1: sound on the IBM Mwave DSP, ThinkPad 755CX/CE, Linux 2.2 (Debian woody)
+# mwsyn 0.1: sound on the IBM Mwave DSP, ThinkPad 755CD/CE/CV/CX, Linux 2.2 (Debian woody)
+
+**Supported machines:** ThinkPad 755CD, 755CE, 755CV and 755CX. They're
+all the same base machine with the same Mwave DSP sound (the letters mean
+CD-ROM, the screen or the processor, not different sound hardware), so this
+works on any of them. Developed and tested on a 755CX.
+
 
 Uses IBM's DSP code and instrument samples (see "IBM files" below).
 

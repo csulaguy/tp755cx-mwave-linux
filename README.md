@@ -1,6 +1,6 @@
 # tp755cx-mwave-linux
 
-Linux sound for the IBM Mwave DSP in the ThinkPad 755CE/CX (Debian woody,
+Linux sound for the IBM Mwave DSP in the ThinkPad 755CD/CE/CV/CX (Debian woody,
 kernel 2.2): powers the DSP on through the BIOS, loads IBM's DSP code without
 IBM's Mwave manager, and gives Linux
 
@@ -11,6 +11,11 @@ IBM's Mwave manager, and gives Linux
   to `/dev/dsp`, MIDI through `/dev/sequencer`),
 
 all of it at the same time, started at boot with a progress display.
+
+**Supported machines:** ThinkPad 755CD, 755CE, 755CV and 755CX. They're
+all the same base machine with the same Mwave DSP sound (the letters mean
+CD-ROM, the screen or the processor, not different sound hardware), so this
+works on any of them. Developed and tested on a 755CX.
 
 **Start here:** [`dist/mwsyn-0.1/README.md`](dist/mwsyn-0.1/README.md) (install
 and use), or the ready package `dist/mwsyn-0.1.tar.gz`.
