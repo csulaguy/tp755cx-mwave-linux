@@ -39,6 +39,7 @@ up)
     grep -q '^mwdma ' /proc/modules || { ./mwmemflush; insmod $D/mwdma.o kb=2048 >/dev/null; } || exit 1
     SYN=`s TASK.SYN22K.dds`; INT=`s TASK.INT2244.dds`; VGPC=`s RES.VGPC`; SBUF=`s RES.SBUF`; IOUT=`s RES.IOUT`
     PV=`s RES.PVGPC`; RING=`s RES.RING`; RSZ=`s RES.RING.size`
+    echo "  DSP: OS, codec, wavetable synth, PCM input..."
     ok=0
     for try in 1 2 3; do
       ./mwprobe --on >/dev/null
@@ -65,6 +66,7 @@ up)
   fi
   echo $M > $MODE
   chmod 666 /dev/dsp /dev/mixer 2>/dev/null
+  echo "  /dev/dsp, /dev/mixer: ready"
   if [ $M = shared ]; then
     # OSS sequencer + MIDI port, played by mwmidid on the synth
     grep -q '^sound ' /proc/modules || modprobe sound >/dev/null 2>&1 || insmod sound >/dev/null 2>&1
@@ -73,7 +75,8 @@ up)
       rm -f /dev/mwmidiq; mknod /dev/mwmidiq c $Q 0; chmod 600 /dev/mwmidiq
       [ -e /dev/music ] || mknod /dev/music c 14 8
       chmod 666 /dev/sequencer /dev/music /dev/midi00 /dev/midi01 2>/dev/null
-      $D/mwmidid -s $SYM || echo "mwpcmctl: mwmidid didn't start, see /var/log/mwmidid.log"
+      echo "  /dev/sequencer, /dev/midi00: Mwave SYN22K MIDI port"
+      $D/mwmidid -p -s $SYM || echo "mwpcmctl: mwmidid didn't start, see /var/log/mwmidid.log"
     else
       echo "mwpcmctl: OSS MIDI port (mwmidi.o) didn't load, see $LOG and dmesg"
     fi

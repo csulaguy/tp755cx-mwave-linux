@@ -5,6 +5,8 @@
  * are mixed on the CPU (softsyn.h) and played through OSS /dev/dsp, so it
  * runs on any OSS device (mwdsp: 'mwpcmctl up'). The song clock is then the
  * audio clock: events land on the 64-frame block they belong to.
+ * Built with -DMWTRK_SEQ it is mwtrk-seq: notes go out as MIDI to an OSS
+ * sequencer MIDI port (seqsyn.h), the Mwave synth by default.
  *
  *   mwtrk [-x] [-n VOICES] [-m utf8|cp437|dec] [--nodsp] [FILE.MID | DIR]
  *
@@ -23,7 +25,10 @@
 #include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <sys/types.h>
-#ifdef MWTRK_OSS
+#if defined(MWTRK_SEQ)
+#include "seqsyn.h"
+#define ENGINE "OSS sequencer"
+#elif defined(MWTRK_OSS)
 #include "softsyn.h"
 #define ENGINE "OSS /dev/dsp"
 #else
@@ -604,7 +609,11 @@ static int open_song(const char *fn)
 	load_samples();
 	seek_to(0);
 	if (syn_missing) status("%s: DMA buffer full, %d notes use stand-in samples", song.name, syn_missing);
+#ifdef MWTRK_SEQ
+	else status("%s: playing on %.30s", song.name, port_name[0] ? port_name : "(no port)");
+#else
 	else status("%s: %d samples, %lu of %lu KB", song.name, nbank, ndata * 2 / 1024, size / 1024);
+#endif
 	return 0;
 }
 
@@ -884,7 +893,10 @@ static void draw_status(void)
 	fill(0, H - 1, W, 1, ' ', T_BAR);
 	at(1, H - 1, T_BAR);
 	if (msg[0] && now() - msgt < 6) pr("%.50s", msg);
-#ifdef MWTRK_OSS
+#if defined(MWTRK_SEQ)
+	else if (seqfd < 0) { at(1, H - 1, A(LRED, BLUE)); s_("no sequencer (--nodsp)"); }
+	else { at(1, H - 1, T_BARDIM); pr("%.24s  %lu notes", port_name, notes_played); }
+#elif defined(MWTRK_OSS)
 	else if (dspfd < 0) { at(1, H - 1, A(LRED, BLUE)); s_("no sound (--nodsp)"); }
 	else { at(1, H - 1, T_BARDIM); pr("%s  %lu notes", dsp_dev, notes_played); }
 #else
@@ -1018,7 +1030,14 @@ static void help_dialog(void)
 static void about_dialog(void)
 {
 	static const char *l[] = {
-#ifdef MWTRK_OSS
+#if defined(MWTRK_SEQ)
+		"@mwtrk-seq " VERSION,
+		"MIDI player and mixer for any OSS sequencer",
+		"MIDI port: by default the Mwave wavetable",
+		"",
+		"synth (mwpcmctl up). Notes go out as MIDI",
+		"through /dev/sequencer as they come due.",
+#elif defined(MWTRK_OSS)
 		"@mwtrk-oss " VERSION,
 		"MIDI player and mixer using IBM's Mwave",
 		"wavetable samples, for any OSS /dev/dsp.",
@@ -1148,7 +1167,7 @@ static void open_dialog(void)
 }
 
 /* ------------------------------------------------------------------ commands */
-#ifdef MWTRK_OSS
+#if defined(MWTRK_OSS) || defined(MWTRK_SEQ)
 static void relink_voices(int n) { syn_all_off(); nv = n; }
 #define VMAX 32
 #else
@@ -1319,7 +1338,10 @@ static void key(int k)
 
 static void onsig(int s) { (void)s; quit = 1; }
 
-#ifdef MWTRK_OSS
+#if defined(MWTRK_SEQ)
+static int dsp_ctl(const char *what) { (void)what; return 0; }
+#define pump transport_tick
+#elif defined(MWTRK_OSS)
 static int dsp_ctl(const char *what) { (void)what; return 0; }
 /* keep LEAD seconds mixed ahead in the device; the song advances block by block */
 #define LEAD 0.25
@@ -1359,7 +1381,9 @@ int main(int argc, char **argv)
 		else if (!strcmp(argv[i], "-n") && i + 1 < argc) nv = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-d") && i + 1 < argc) dir = argv[++i];
 		else if (!strcmp(argv[i], "-s") && i + 1 < argc) symf = argv[++i];
-#ifdef MWTRK_OSS
+#if defined(MWTRK_SEQ)
+		else if (!strcmp(argv[i], "-o") && i + 1 < argc) seq_port = argv[++i];
+#elif defined(MWTRK_OSS)
 		else if (!strcmp(argv[i], "-o") && i + 1 < argc) dsp_dev = argv[++i];
 #endif
 		else if (!strcmp(argv[i], "-m") && i + 1 < argc) {
@@ -1374,7 +1398,12 @@ int main(int argc, char **argv)
 	tn = ttyname(0);
 	on_console = tn && (!strncmp(tn, "/dev/tty", 8) && tn[8] >= '0' && tn[8] <= '9');
 	on_console |= tn && !strncmp(tn, "/dev/vc/", 8);
-#ifdef MWTRK_OSS
+#if defined(MWTRK_SEQ)
+	if (syn_init(symf, dir)) {
+		fprintf(stderr, "mwtrk-seq: %s%s\n", syn_err, !syn_nodsp ? " (on the 755: mwpcmctl up; mwseqplay -l lists ports)" : "");
+		return 1;
+	}
+#elif defined(MWTRK_OSS)
 	if (nv < 4) nv = 4;
 	if (syn_init(symf, dir)) {
 		fprintf(stderr, "mwtrk-oss: %s%s\n", syn_err, dspfd < 0 && !syn_nodsp ? " (on the 755: mwpcmctl up)" : "");
@@ -1414,7 +1443,7 @@ int main(int argc, char **argv)
 		double tn2;
 		int wait = 30;
 		handle_winch();
-#ifdef MWTRK_OSS
+#if defined(MWTRK_OSS) && !defined(MWTRK_SEQ)
 		wait = 20;
 #else
 		if (playing && !paused && pos < song.nev) {

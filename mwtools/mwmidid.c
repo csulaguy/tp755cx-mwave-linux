@@ -56,8 +56,44 @@ static int synctl(const char *what)
 
 /* The processed bank (8-bit, decimated, with its PFT) takes ~36 s to build on
  * a P75, so it is cached: valid while mwdma keeps the same blocks. */
+#ifndef CACHE
 #define CACHE "/var/cache/mwmidid.bank"
+#endif
 #define CMAGIC 0x4d574d32UL	/* bump when the bank recipe changes */
+/* The bank was built in buffer pages that may now sit at other physical
+ * addresses (mwdma reloaded, a reboot). Pages map 1:1 by buffer offset, so
+ * every PFT entry and sample pointer is moved from the old block list to the
+ * current one. */
+static unsigned long oldbp[MAXBLK], oldbl[MAXBLK];
+static int oldnb;
+static long old_off(unsigned long a)
+{
+	unsigned long off = 0;
+	int i;
+	for (i = 0; i < oldnb; i++) {
+		if (a >= oldbp[i] && a < oldbp[i] + oldbl[i]) return off + (a - oldbp[i]);
+		off += oldbl[i];
+	}
+	return -1;
+}
+static int relocate(void)
+{
+	int i, j;
+	for (i = 0; i < nbank; i++) {
+		long o = old_off(bank[i].pft);
+		if (o < 0 || (unsigned long)o >= size) return -1;
+		bank[i].pft = phys_at(o);
+		for (j = 0; j < bank[i].nent; j++) {
+			unsigned short *e = (unsigned short *)buf + o / 2 + 3 * j;
+			long d = old_off(e[0] | (unsigned long)e[1] << 16);
+			unsigned long a;
+			if (d < 0 || (unsigned long)d >= size) return -1;
+			a = phys_at(d);
+			e[0] = (unsigned short)(a & 0xffff); e[1] = (unsigned short)(a >> 16);
+		}
+	}
+	return 0;
+}
 static int cache_save(void)
 {
 	FILE *f = fopen(CACHE ".new", "wb");
@@ -76,12 +112,11 @@ static int cache_save(void)
 static int cache_load(void)
 {
 	FILE *f = fopen(CACHE, "rb");
-	unsigned long m, bp[MAXBLK], bl[MAXBLK], nd;
-	int nb, pp, nbk;
+	unsigned long m, nd;
+	int pp, nbk;
 	if (!f) return -1;
-	if (fread(&m, sizeof m, 1, f) != 1 || m != CMAGIC || fread(&nb, sizeof nb, 1, f) != 1 || nb != nblk ||
-	    fread(bp, sizeof bp[0], nb, f) != (size_t)nb || fread(bl, sizeof bl[0], nb, f) != (size_t)nb ||
-	    memcmp(bp, blkphys, nb * sizeof bp[0]) || memcmp(bl, blklen, nb * sizeof bl[0]) ||
+	if (fread(&m, sizeof m, 1, f) != 1 || m != CMAGIC || fread(&oldnb, sizeof oldnb, 1, f) != 1 || oldnb < 1 || oldnb > MAXBLK ||
+	    fread(oldbp, sizeof oldbp[0], oldnb, f) != (size_t)oldnb || fread(oldbl, sizeof oldbl[0], oldnb, f) != (size_t)oldnb ||
 	    fread(&pp, sizeof pp, 1, f) != 1 || pp != pft_pages || fread(&nbk, sizeof nbk, 1, f) != 1 || nbk > MAXBANK ||
 	    fread(&npft, sizeof npft, 1, f) != 1 || fread(&nd, sizeof nd, 1, f) != 1 || nd * 2 > size ||
 	    fread(bank, sizeof bank[0], nbk, f) != (size_t)nbk || fread(zbank, sizeof zbank, 1, f) != 1 ||
@@ -92,7 +127,21 @@ static int cache_load(void)
 	}
 	fclose(f);
 	nbank = nbk; ndata = nd;
+	if ((oldnb != nblk || memcmp(oldbp, blkphys, nblk * sizeof oldbp[0]) || memcmp(oldbl, blklen, nblk * sizeof oldbl[0]))
+	    && (relocate() || cache_save())) { nbank = 0; return -1; }
 	return 0;
+}
+
+/* boot-time progress on the console (mwmidid -p, before it detaches) */
+static FILE *prog;
+static void show_progress(int done, int total)
+{
+	int i, w = 30, f = total ? done * w / total : w;
+	if (!prog) return;
+	fprintf(prog, "\r  wavetable samples: [");
+	for (i = 0; i < w; i++) fputc(i < f ? '#' : '.', prog);
+	fprintf(prog, "] %3d/%d", done, total);
+	fflush(prog);
 }
 
 static void load_gm_bank(void)
@@ -102,6 +151,7 @@ static void load_gm_bank(void)
 	syn_all_off();
 	if (!cache_load()) {
 		loaded = 1;
+		if (prog) fprintf(prog, "  wavetable samples: %d (%lu KB) from cache\n", nbank, ndata * 2 / 1024);
 		logm("GM bank from cache: %d samples, %lu KB, %.1f s", nbank, ndata * 2 / 1024, now() - t);
 		return;
 	}
@@ -117,7 +167,11 @@ static void load_gm_bank(void)
 	for (pg = 0; pg < 128; pg++) { syn_need[pg][60] = 1000000; syn_need[pg][96] = 900000; }
 	for (k = 27; k <= 87; k++) syn_need[128][k] = 950000;
 	syn_all_off();
+	if (prog) fprintf(prog, "  building the General MIDI bank (first start; cached afterwards)\n");
+	syn_progress = show_progress;
 	syn_load_needed();
+	syn_progress = 0;
+	if (prog) fprintf(prog, "\n  wavetable samples: %d (%lu KB) in RAM\n", nbank, ndata * 2 / 1024);
 	loaded = 1;
 	logm("GM bank: %d samples, %lu of %lu KB, %.1f s%s", nbank, ndata * 2 / 1024, size / 1024, now() - t,
 	     cache_save() ? " (cache not saved)" : "");
@@ -200,7 +254,7 @@ static void midi_byte(unsigned char c)
 
 int main(int argc, char **argv)
 {
-	int fd, i, fg = 0, kb = 0;
+	int fd, i, fg = 0, kb = 0, verbose = 0, pp[2];
 	double last = now();
 	for (i = 1; i < argc; i++) {
 		if (!strcmp(argv[i], "-n") && i + 1 < argc) nv = atoi(argv[++i]);
@@ -209,17 +263,41 @@ int main(int argc, char **argv)
 		else if (!strcmp(argv[i], "-q") && i + 1 < argc) qdev = argv[++i];
 		else if (!strcmp(argv[i], "-k") && i + 1 < argc) kb = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-f")) fg = 1;
-		else { fprintf(stderr, "usage: mwmidid [-n VOICES] [-d SAMPLEDIR] [-s SYMFILE] [-q QUEUEDEV] [-f]\n"); return 2; }
+		else if (!strcmp(argv[i], "-p")) verbose = 1;
+		else { fprintf(stderr, "usage: mwmidid [-n VOICES] [-d SAMPLEDIR] [-s SYMFILE] [-q QUEUEDEV] [-f] [-p]\n"); return 2; }
 	}
 	(void)kb;
 	pft_pages = 6;
 	if ((fd = open(qdev, O_RDONLY)) < 0) { perror(qdev); return 1; }
-	if (!fg && fork() > 0) return 0;
-	if (!fg) { setsid(); close(0); close(1); close(2); }
+	/* the child loads the bank (showing progress on our stdout with -p), then
+	   tells the parent, which exits: callers see the bank ready */
+	if (!fg) {
+		pid_t pid;
+		if (pipe(pp)) { perror("pipe"); return 1; }
+		if ((pid = fork()) > 0) {
+			char c = 0;
+			close(pp[1]);
+			if (read(pp[0], &c, 1) != 1 || c != 'y') return 1;
+			return 0;
+		}
+		close(pp[0]);
+		setsid();
+	}
+	if (verbose) prog = stdout;
 	signal(SIGTERM, onsig); signal(SIGINT, onsig); signal(SIGHUP, onsig);
 	signal(SIGUSR1, onusr1);
 	logm("mwmidid %d started", (int)getpid());
-	if (acquire()) logm("synth busy at start; will take it on the first MIDI byte");
+	if (acquire()) {
+		logm("synth busy at start; will take it on the first MIDI byte");
+		if (prog) fprintf(prog, "  wavetable: synth in use, loads on first MIDI\n");
+	}
+	prog = 0;
+	if (!fg) {
+		char c = 'y';
+		if (write(pp[1], &c, 1) != 1) { }
+		close(pp[1]);
+		close(0); close(1); close(2);
+	}
 	while (!stop) {
 		unsigned char b[256];
 		fd_set r;

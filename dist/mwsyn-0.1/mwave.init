@@ -1,0 +1,31 @@
+#!/bin/sh
+# /etc/init.d/mwave - IBM Mwave DSP sound on the ThinkPad 755 (mwsyn package):
+# /dev/dsp, /dev/mixer, /dev/sequencer + /dev/midi00 on the DSP wavetable synth.
+# Safety: a marker file is kept while the DSP starts; if a boot finds it, the
+# previous start hung the machine, so this one skips the DSP.
+# Disable at boot: touch /etc/mwave.noboot
+PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
+FLAG=/var/lib/mwave/starting
+case "$1" in
+start)
+  echo "Starting Mwave DSP sound:"
+  if [ -f /etc/mwave.noboot ]; then echo "  disabled (/etc/mwave.noboot)"; exit 0; fi
+  mkdir -p /var/lib/mwave
+  if [ -f $FLAG ]; then
+    echo "  SKIPPED: the last start did not finish (the machine hung or lost power)."
+    echo "  To try again: rm $FLAG; /etc/init.d/mwave start"
+    exit 0
+  fi
+  touch $FLAG; sync
+  mwpcmctl up
+  rm -f $FLAG; sync
+  ;;
+stop)
+  echo "Stopping Mwave DSP sound:"
+  mwpcmctl down | sed 's/^/  /'
+  ;;
+restart|force-reload)
+  $0 stop; $0 start;;
+*) echo "usage: /etc/init.d/mwave start|stop|restart"; exit 2;;
+esac
+exit 0

@@ -226,6 +226,7 @@ static int syn_missing;			/* notes whose sample didn't fit */
 
 /* Load the samples syn_need asks for, most-used first, into the DMA buffer.
    Voices must be stopped (syn_all_off) first. */
+static void (*syn_progress)(int done, int total);	/* optional, called per sample */
 static void syn_load_needed(void)
 {
 	static struct { int src, shift, pg; long w; } want[2048];
@@ -248,8 +249,10 @@ static void syn_load_needed(void)
 				u = want[i].shift; want[i].shift = want[j].shift; want[j].shift = u;
 				u = want[i].pg; want[i].pg = want[j].pg; want[j].pg = u;
 				t = want[i].w; want[i].w = want[j].w; want[j].w = t; }
-	for (i = 0; i < nw; i++)
+	for (i = 0; i < nw; i++) {
 		if (load_wav(want[i].src, want[i].shift, want[i].pg) < 0) syn_missing += want[i].w;
+		if (syn_progress) syn_progress(i + 1, nw);
+	}
 	for (pg = 0; pg < 129; pg++)
 		for (k = 0; k < 128; k++) {
 			int src, sh;
