@@ -192,6 +192,14 @@ static void flush(void)
 	pending = 0;
 }
 
+/* key up, as IBM's driver does it: envelope field +2 := release rate (+4,
+   0x100); the voice keeps running and fades. Command 0 is a hard stop. */
+static void voice_release(int i)
+{
+	dwr(vcb0 + 2 * VCBW * i + 4, 0x100);
+	vo[i].on = 0;
+}
+
 static void voice_off(int i)
 {
 	dwr(vcb0 + 2 * VCBW * i + 0x1c, 0);
@@ -204,7 +212,7 @@ static void note_off(int c, int k)
 	for (i = 0; i < nv; i++)
 		if (vo[i].on && vo[i].chan == c && vo[i].key == k) {
 			if (chsus[c]) vo[i].sus = 1;
-			else { voice_off(i); kick(); }
+			else voice_release(i);
 		}
 }
 
@@ -220,7 +228,8 @@ static void note_on(int c, int k, int vel)
 	if (!(s = pick(k))) return;
 	for (i = 0; i < nv; i++)
 		if (vo[i].on && vo[i].chan == c && vo[i].key == k) { v = i; break; }
-	if (v < 0) for (i = 0; i < nv; i++) if (!vo[i].on) { v = i; break; }
+	if (v < 0) for (i = 0; i < nv; i++) if (!vo[i].on && vo[i].age < oldest) { oldest = vo[i].age; v = i; }
+	oldest = ~0UL;
 	if (v < 0) for (i = 0; i < nv; i++) if (vo[i].age < oldest) { oldest = vo[i].age; v = i; }
 	pc = ((long)(k - s->root) * 100 - s->fine) * 4096 / 1200;
 	if (pc > 0x0a00) pc = 0x0a00;	/* SYN22K's fetch limit */
@@ -239,7 +248,6 @@ static void note_on(int c, int k, int vel)
 	   two starts in one DSP frame overrun the frame's DMA (ERRIDENT 0100).
 	   Space starts >= 3 ms apart (busy-wait: usleep is 10 ms on 2.2). */
 	while (now() - laststart < 0.003) ;
-	if (vo[v].on) voice_off(v);
 	mw_dwrite(BASE, (vcb0 + 2 * VCBW * v) / 2 + 1, b, 15);
 	dwr(global + 0xa, 1);
 	laststart = now();
@@ -287,12 +295,12 @@ static void control(int c, int n, int v)
 		chsus[c] = v >= 64;
 		if (!chsus[c]) {
 			for (i = 0; i < nv; i++)
-				if (vo[i].on && vo[i].chan == c && vo[i].sus) voice_off(i);
+				if (vo[i].on && vo[i].chan == c && vo[i].sus) voice_release(i);
 			kick();
 		}
 		break;
 	case 120: case 123:
-		for (i = 0; i < nv; i++) if (vo[i].on && vo[i].chan == c) voice_off(i);
+		for (i = 0; i < nv; i++) if (vo[i].on && vo[i].chan == c) voice_release(i);
 		kick();
 		break;
 	}

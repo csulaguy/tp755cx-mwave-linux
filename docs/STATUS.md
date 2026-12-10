@@ -280,5 +280,11 @@ samples fetched by DMA through DMARQST/SDMARQST) is not decoded yet.
 - **Two voices starting in the same DSP frame -> ERRIDENT 0100** (a start queues several DMA
   requests: PFT entry + buffer fill). Space note-ons >= 3 ms (busy-wait). STRIDE = 3n|2<<11 had
   no effect.
+- **Note release (from MWSYNLSC 0x4d29):** VCB+2 is the envelope rate (0 = hold, IBM default),
+  VCB+3 the release rate (0x100). Key up = write VCB+2 := VCB+3; the voice keeps running and
+  the envelope (VCB+0x21) falls to ~0 in about a second. Command 0 is a hard stop (all notes
+  off). Note-on rewrites 14 words with command 0x1C over a sounding voice (no stop first).
+  Earlier runs ended notes with command 0 -> the voices never released -> one long drone.
+- syn20.sh retries a failed setup (the occasional "OS STOPPED" while linking MEIO).
 - Not done: per-program samples (all melodic channels use piano), drums, envelopes/release,
   pitch bend, pan.
