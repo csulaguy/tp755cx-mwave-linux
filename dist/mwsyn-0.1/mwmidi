@@ -4,11 +4,11 @@
 D=/opt/mwave/syn
 MID="$1"; NV=${2:-8}; VOL=${3:-100}
 [ -r "$MID" ] || { echo "usage: mwmidi FILE.MID [VOICES] [VOLUME%]"; exit 2; }
-$D/mwsynctl up || exit 1
+$D/mwsynctl up $$ || exit 1
 trap '' INT
 $D/mwsyn -n $NV -v $VOL -s $D/syni.sym "$MID" &
 P=$!
 trap "kill $P 2>/dev/null" INT TERM
 wait $P
 sleep 1
-$D/mwsynctl down
+$D/mwsynctl down $$

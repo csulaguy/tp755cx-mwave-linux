@@ -1270,7 +1270,7 @@ static void onsig(int s) { (void)s; quit = 1; }
 static int dsp_ctl(const char *what)
 {
 	char cmd[256];
-	sprintf(cmd, "%s %s", SYNCTL, what);
+	sprintf(cmd, "%s %s %d", SYNCTL, what, (int)getpid());
 	return system(cmd);
 }
 
@@ -1300,7 +1300,7 @@ int main(int argc, char **argv)
 	if (!syn_nodsp) {
 		if (getuid()) { fprintf(stderr, "mwtrk: run as root (or --nodsp)\n"); return 1; }
 		fprintf(stderr, "Starting the Mwave DSP...\n");
-		if (dsp_ctl("up")) { fprintf(stderr, "mwtrk: DSP setup failed (see /tmp/mwsynctl.log)\n"); return 1; }
+		if (dsp_ctl("up")) return 1;
 		dsp_up = 1;
 	}
 	if (syn_init(symf, dir)) {

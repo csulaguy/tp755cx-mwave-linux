@@ -1,14 +1,29 @@
 #!/bin/sh
-# mwsynctl up|down - bring IBM's SYN22K wavetable synth up or down on the Mwave DSP.
+# mwsynctl up|down [OWNER_PID] - bring IBM's SYN22K wavetable synth up or down on the Mwave DSP.
+# One owner at a time: "up" refuses while another live owner holds /var/run/mwsyn.owner.
 # SAFE ORDER (the wrong order can hard-hang the 755): load the DSP with DMA ch7
 # masked -> cascade ch7 -> notes -> mask ch7 -> DSP off.
 D=/opt/mwave/syn
 SYM=$D/syni.sym
 LOG=/tmp/mwsynctl.log
+LOCK=/var/run/mwsyn.owner
+ME=${2:-$PPID}
 [ `id -u` = 0 ] || { echo "mwsynctl: run as root"; exit 1; }
 cd $D || exit 1
 case "$1" in
 up)
+  if [ -f $LOCK ]; then
+    O=`cat $LOCK`
+    if [ "$O" != "$ME" ] && kill -0 "$O" 2>/dev/null; then
+      echo "mwsynctl: the DSP synth is in use by pid $O (`ps -o args= -p $O 2>/dev/null`)"; exit 1
+    fi
+  fi
+  for p in `pidof mwtrk mwsyn 2>/dev/null`; do
+    [ "$p" = "$ME" ] && continue
+    [ -f $LOCK ] && [ "`cat $LOCK`" = "$p" ] && continue
+    echo "mwsynctl: another player (pid $p) is running; quit it first"; exit 1
+  done
+  echo $ME > $LOCK
   grep -q '^mwdma ' /proc/modules || insmod $D/mwdma.o || exit 1
   s() { awk -v n="$1" '$1==n {print $2}' $SYM; }
   h() { printf %x $((0x$1 + $2)); }
@@ -26,10 +41,17 @@ up)
     fi
     ./mwprobe --off >/dev/null 2>&1; sleep 1
   done
+  rm -f $LOCK
   echo "mwsynctl: DSP setup failed, see $LOG"; exit 1;;
 down)
+  if [ -f $LOCK ] && [ "`cat $LOCK`" != "$ME" ] && kill -0 "`cat $LOCK`" 2>/dev/null; then
+    echo "mwsynctl: not stopping, the DSP synth belongs to pid `cat $LOCK`"; exit 1
+  fi
+  rm -f $LOCK
   ./mwdmat mask >/dev/null
   ./mwprobe --off >/dev/null 2>&1
   sync;;
-*) echo "usage: mwsynctl up|down"; exit 2;;
+force-down)
+  rm -f $LOCK; ./mwdmat mask >/dev/null; ./mwprobe --off >/dev/null 2>&1; sync;;
+*) echo "usage: mwsynctl up|down [OWNER_PID] | force-down"; exit 2;;
 esac
