@@ -288,3 +288,14 @@ samples fetched by DMA through DMARQST/SDMARQST) is not decoded yet.
 - syn20.sh retries a failed setup (the occasional "OS STOPPED" while linking MEIO).
 - Not done: per-program samples (all melodic channels use piano), drums, envelopes/release,
   pitch bend, pan.
+
+### mwmidi 0.1: installable DSP wavetable MIDI player (2026-12-10)
+- **The drone was the output path:** SYN22K's output gpc is 22050 Hz stereo, 0x40-word ring,
+  32 words/frame. CDDAC000 read it as 44.1 kHz through a 0x100-byte ring whose top half
+  SYN22K never wrote -> a frozen half-buffer looped 344 times a second. Fix: SYN22K -> SBUF
+  (0x80) -> INT2244S (dds+0xC4 in, +0xC6 out) -> IOUT (0x100) -> VGPC -> CDDAC000, as the FM chain.
+  Image `syni` (OS, INIX, MWBI, MEIO, INT2244S, SYN22K; reserves VGPC, SBUF, IOUT, VCB0, DBUF, RING).
+- Voice level is 0..0x7fff (IBM clamps); default now full scale (was 0x2000: too quiet). mwsyn -v VOL%.
+- `dist/mwsyn-0.1.tar.gz`: src + syni.img + install.sh (builds on the 755, installs /opt/mwave/syn
+  and /usr/local/bin/mwmidi). `mwmidi FILE.MID [VOICES] [VOLUME%]`. Contains IBM DSP code: private.
+- Next: per-GM-program samples + drums (mwwt's map), pan, pitch bend, a tracker-style CLI mixer.

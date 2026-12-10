@@ -4,7 +4,7 @@
  * buffer (mwdma module) and writes voice control blocks (VCBs).
  * Run after `mwplay ... syn.img --hold --task SYN22K` and `mwdmat cascade`:
  *
- *   mwsyn [-n VOICES] [-d SAMPLEDIR] [-s SYMFILE] FILE.MID
+ *   mwsyn [-n VOICES] [-v VOLUME%] [-d SAMPLEDIR] [-s SYMFILE] FILE.MID
  *
  * Samples: IBM's 22050 Hz instrument WAVs, halved to 11025 Hz (SYN22K plays
  * 11025 Hz sources at pitch 0 and fetches at most 12 words a tick, so it
@@ -173,6 +173,7 @@ static struct smp *pick(int key)
 
 /* ---------------- voices ---------------- */
 static int nv = 8;
+static long gain = 0x7fff;	/* full-scale voice level (IBM clamps the level field to 0..0x7fff) */
 static unsigned long vcb0, dbuf, global;
 struct voice { int on, chan, key, sus; unsigned long age; };
 static struct voice vo[MAXV];
@@ -233,7 +234,8 @@ static void note_on(int c, int k, int vel)
 	if (v < 0) for (i = 0; i < nv; i++) if (vo[i].age < oldest) { oldest = vo[i].age; v = i; }
 	pc = ((long)(k - s->root) * 100 - s->fine) * 4096 / 1200;
 	if (pc > 0x0a00) pc = 0x0a00;	/* SYN22K's fetch limit */
-	lvl = 0x2000L * vel / 127 * chvol[c] / 127 * chexpr[c] / 127;
+	lvl = (long)gain * vel / 127 * chvol[c] / 127 * chexpr[c] / 127;
+	if (lvl > 0x7fff) lvl = 0x7fff;
 	memset(b, 0, sizeof b);
 	b[0] = (unsigned short)lvl;
 	b[2] = 0x100;
@@ -398,9 +400,10 @@ int main(int argc, char **argv)
 		if (!strcmp(argv[1], "-n")) nv = atoi(argv[2]);
 		else if (!strcmp(argv[1], "-d")) dir = argv[2];
 		else if (!strcmp(argv[1], "-s")) symf = argv[2];
+		else if (!strcmp(argv[1], "-v")) gain = 0x7fffL * atoi(argv[2]) / 100;
 		argc -= 2; argv += 2;
 	}
-	if (argc < 2) { fprintf(stderr, "usage: mwsyn [-n VOICES] [-d SAMPLEDIR] [-s SYMFILE] FILE.MID\n"); return 2; }
+	if (argc < 2) { fprintf(stderr, "usage: mwsyn [-n VOICES] [-v VOLUME%] [-d SAMPLEDIR] [-s SYMFILE] FILE.MID\n"); return 2; }
 	if (nv < 1) nv = 1;
 	if (nv > MAXV) nv = MAXV;
 	load_syms(symf);
