@@ -1,0 +1,10 @@
+;Do card-specific MEIO commands
+do sbmeio02.scr
+
+loadmodule sbpbiosl.dsp sbbios inactive
+loadmodule vi22ms32.dsp vinter inactive
+loadmodule fmcalc3.dsp fmcalc inactive
+loadmodule fm22opl3.dsp fmsynth inactive
+loadmodule int2244s.dsp int2244 inactive
+loadmodule sbmix22.dsp sbmixer inactive
+

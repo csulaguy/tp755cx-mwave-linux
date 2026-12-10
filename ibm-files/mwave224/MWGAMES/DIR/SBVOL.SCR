@@ -1,0 +1,4 @@
+wds @sbmixer SBMIXER DEF_MAIN_VOL  99
+wds @sbmixer SBMIXER DEF_WAVE_VOL  99
+wds @sbmixer SBMIXER DEF_SYNTH_VOL 99
+

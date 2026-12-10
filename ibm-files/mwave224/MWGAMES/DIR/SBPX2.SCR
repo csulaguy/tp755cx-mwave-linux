@@ -1,0 +1,31 @@
+wds @sbbios SBPBIOS OPL_VERS 0
+
+;enable 2780 OPL
+;wds @sbbios SBPBIOS ISBCTLR2 0307
+;disable 2780 OPL
+wds @sbbios SBPBIOS ISBCTLR2 0303
+
+activate sbbios standby
+activate int2244 standby
+activate sbmixer standby
+activate vinter standby
+
+connectgpc sbbios SBPBIOS WAVE_OUTPUT vinter VINTER VINTER_INPUT
+connectgpc vinter VINTER VINTER_OUTPUT sbmixer SBMIXER WAVE_INPUT
+connectgpc sbmixer SBMIXER MIXER_OUTPUT int2244 INT2244 INTERPOLATOR_INPUT
+connectgpc int2244 INT2244 INTERPOLATOR_OUTPUT BIOS CDDAC_INPUT
+
+connectITCB vinter VINTER SBTC sbbios SBPBIOS SBBIOS_VINTER_ITCB
+connectITCB sbmixer SBMIXER WAVECB sbbios SBPBIOS SBISR_PMIX_ITCB
+connectITCB sbbios SBPBIOS MIXER_ITCB sbmixer SBMIXER MIXER_ITCB
+
+do sbvol.scr
+
+wds @sbmixer SBMIXER SYNTH_VOL+0E 0
+
+activate sbbios active
+activate int2244 active
+activate sbmixer active
+activate vinter active
+
+

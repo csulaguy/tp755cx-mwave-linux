@@ -1,0 +1,30 @@
+;Do card-specific MEIO commands
+do sbmeio01.scr
+
+loadmodule sbbios.dsp   sbbios standby
+loadmodule vi22hb32.dsp vinter standby
+loadmodule fmcalc.dsp   fmcalc standby
+loadmodule fm22w1k.dsp  fmsynth standby
+loadmodule int2244.dsp  int2244 standby
+loadmodule sbmix22.dsp  sbmixer standby
+
+connectgpc sbbios SBBIOS OPL2_OUTPUT fmcalc FMCALC FMCALC_INPUT
+connectgpc sbbios SBBIOS WAVE_OUTPUT vinter VINTER VINTER_INPUT
+connectgpc vinter VINTER VINTER_OUTPUT sbmixer SBMIXER WAVE_INPUT
+connectgpc fmsynth FMSYNTH FM_SYNTH_OUTPUT sbmixer SBMIXER SYNTH_INPUT
+connectgpc sbmixer SBMIXER MIXER_OUTPUT int2244 INT2244 INTERPOLATOR_INPUT
+connectgpc int2244 INT2244 INTERPOLATOR_OUTPUT BIOS CDDAC_INPUT
+
+connectITCB fmsynth FMSYNTH VOICE_ITCB fmcalc FMCALC FMCALC_VOICE_ITCB
+connectITCB vinter VINTER SBTC sbbios SBBIOS SBBIOS_VINTER_ITCB
+connectITCB sbmixer SBMIXER WAVECB sbbios SBBIOS SBISR_PMIX_ITCB
+connectITCB sbbios  SBBIOS  MIXER_ITCB sbmixer SBMIXER MIXER_ITCB
+
+activate sbbios active
+activate int2244 active
+activate sbmixer active
+activate vinter active
+activate fmsynth active
+activate fmcalc active
+
+

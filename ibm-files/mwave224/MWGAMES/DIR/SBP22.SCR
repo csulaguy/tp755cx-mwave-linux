@@ -1,0 +1,43 @@
+wds @sbbios SBPBIOS OPL_VERS 0
+wds @sbbios SBPBIOS ISBCTLR2 0307
+
+activate sbbios standby
+activate int2244 standby
+activate sbmixer standby
+activate vinter standby
+activate fmsynth standby
+activate fmcalc standby
+
+loadsegment fmsynth FMSYNTH fm22opl3.dsp WS_TABLE0 WS_TABLE0 WS_TABLE+0
+loadsegment fmsynth FMSYNTH fm22opl3.dsp WS_TABLE1 WS_TABLE1 WS_TABLE+2
+loadsegment fmsynth FMSYNTH fm22opl3.dsp WS_TABLE2 WS_TABLE2 WS_TABLE+4
+loadsegment fmsynth FMSYNTH fm22opl3.dsp WS_TABLE3 WS_TABLE3 WS_TABLE+6
+loadsegment fmsynth FMSYNTH fm22opl3.dsp WS_TABLE4 WS_TABLE4 WS_TABLE+8
+loadsegment fmsynth FMSYNTH fm22opl3.dsp WS_TABLE5 WS_TABLE5 WS_TABLE+10.
+loadsegment fmsynth FMSYNTH fm22opl3.dsp WS_TABLE6 WS_TABLE6 WS_TABLE+12.
+loadsegment fmsynth FMSYNTH fm22opl3.dsp WS_TABLE7 WS_TABLE7 WS_TABLE+14.
+
+connectgpc sbbios SBPBIOS OPL2_OUTPUT fmcalc FMCALC FMCALC_BANK0_INPUT
+connectgpc sbbios SBPBIOS OPL3_OUTPUT fmcalc FMCALC FMCALC_BANK1_INPUT
+connectgpc sbbios SBPBIOS WAVE_OUTPUT vinter VINTER VINTER_INPUT
+connectgpc vinter VINTER VINTER_OUTPUT sbmixer SBMIXER WAVE_INPUT
+connectgpc fmsynth FMSYNTH FM_SYNTH_OUTPUT sbmixer SBMIXER SYNTH_INPUT
+connectgpc sbmixer SBMIXER MIXER_OUTPUT int2244 INT2244 INTERPOLATOR_INPUT
+connectgpc int2244 INT2244 INTERPOLATOR_OUTPUT BIOS CDDAC_INPUT
+
+connectITCB fmsynth FMSYNTH VOICE_ITCB_BANK0 fmcalc FMCALC FMCALC_VOICE_ITCB_BANK0
+connectITCB fmsynth FMSYNTH VOICE_ITCB_BANK1 fmcalc FMCALC FMCALC_VOICE_ITCB_BANK1
+connectITCB vinter VINTER SBTC sbbios SBPBIOS SBBIOS_VINTER_ITCB
+connectITCB sbmixer SBMIXER WAVECB sbbios SBPBIOS SBISR_PMIX_ITCB
+connectITCB sbbios SBPBIOS MIXER_ITCB sbmixer SBMIXER MIXER_ITCB
+
+do sbvol.scr
+
+activate sbbios active
+activate int2244 active
+activate sbmixer active
+activate vinter active
+activate fmsynth active
+activate fmcalc active
+
+

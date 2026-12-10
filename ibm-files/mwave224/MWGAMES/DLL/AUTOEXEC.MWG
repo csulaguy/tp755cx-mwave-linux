@@ -1,0 +1,13 @@
+PROMPT $p$g
+PATH=C:\DOS;$(MWROOT)\MANAGER
+SET MWROOT=$(MWROOT)
+SET LIBPATH=$(MWROOT)\MANAGER
+SET MWPATH=$(MWROOT)\MANAGER;$(MWROOT)\MWGAMES
+LOADHIGH C:\DOS\MOUSE.COM /Y
+
+rem NOTE - This line must be edited if SB configuration was changed!
+rem        See your Mwave README file for more information.
+SET BLASTER=A220 I5 D1 T1
+
+MWGAMES ON
+

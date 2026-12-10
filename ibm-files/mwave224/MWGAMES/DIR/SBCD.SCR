@@ -1,0 +1,40 @@
+;Do card-specific MEIO commands
+do sbmeio02.scr
+
+loadmodule sbbios.dsp   sbbios standby
+loadmodule vi22hb32.dsp vinter standby
+loadmodule vd44hb33.dsp vdecima standby
+loadmodule fmcalc.dsp   fmcalc standby
+loadmodule fm22w1k.dsp  fmsynth standby
+loadmodule int2244.dsp  int2244 standby
+loadmodule sbmix22.dsp  sbmixer standby
+loadmodule sbmix44.dsp  mixer44 standby
+
+connectgpc sbbios SBBIOS OPL2_OUTPUT fmcalc FMCALC FMCALC_INPUT
+connectgpc sbbios SBBIOS WAVE_OUTPUT vinter VINTER VINTER_INPUT
+connectgpc vinter VINTER VINTER_OUTPUT sbmixer SBMIXER WAVE_INPUT
+connectgpc fmsynth FMSYNTH FM_SYNTH_OUTPUT sbmixer SBMIXER SYNTH_INPUT
+connectgpc sbmixer SBMIXER MIXER_OUTPUT int2244 INT2244 INTERPOLATOR_INPUT
+connectgpc int2244 INT2244 INTERPOLATOR_OUTPUT mixer44 SBMIXER WAVE_INPUT
+connectgpc BIOS CDADC_OUTPUT mixer44 SBMIXER SYNTH_INPUT
+connectgpc mixer44 SBMIXER MIXER_OUTPUT BIOS CDDAC_INPUT
+connectgpc BIOS CDADC_OUTPUT vdecima VDECIMA VDECIMA_INPUT
+connectgpc vdecima VDECIMA VDECIMA_OUTPUT sbbios SBBIOS WAVE_INPUT
+
+connectITCB fmsynth FMSYNTH VOICE_ITCB fmcalc FMCALC FMCALC_VOICE_ITCB
+connectITCB vinter VINTER SBTC sbbios SBBIOS SBBIOS_VINTER_ITCB
+connectITCB vdecima VDECIMA SBTC sbbios SBBIOS SBISR_VDEC_ITCB
+connectITCB sbmixer SBMIXER WAVECB sbbios SBBIOS SBISR_PMIX_ITCB
+connectITCB sbbios  SBBIOS  MIXER_ITCB sbmixer SBMIXER MIXER_ITCB
+
+do sbvol.scr
+
+activate sbbios active
+activate int2244 active
+activate sbmixer active
+activate mixer44 active
+activate vinter active
+activate vdecima active
+activate fmsynth active
+activate fmcalc active
+
