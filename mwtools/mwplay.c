@@ -246,6 +246,11 @@ static int next_frame(short *L, short *R)
 	return 1;
 }
 
+static double mtime(void) { struct timeval t; gettimeofday(&t, 0); return t.tv_sec + t.tv_usec / 1e6; }
+static double tlast, tfill;
+static int capped, ncap;
+static unsigned long retries;
+
 int main(int argc, char **argv)
 {
 	unsigned long ring, ringsz, vgpc, fmcd, dds, tcb, w, half, wraps = 0, overruns = 0;
@@ -451,9 +456,11 @@ int main(int argc, char **argv)
 			perror("sched_setscheduler");
 	}
 	half = ringsz / 2;
-	w = 0;				/* host write offset in the ring (bytes) */
+	w = 0;
+	tlast = tfill = mtime();				/* host write offset in the ring (bytes) */
 	while (!stop) {
 		unsigned short dptr = drd(vgpc + 4);
+		double tpoll = mtime();
 		long pos = (long)dptr - (long)ring, freeb;
 		unsigned short buf[512];
 		int n = 0;
@@ -464,13 +471,31 @@ int main(int argc, char **argv)
 			pos = (((long)dptr - (long)ring) & 0xffff) % (long)half;
 			dwr(vgpc + 4, (unsigned short)(ring + pos));
 			overruns++;
+			if (getenv("MWSTALL"))
+				fprintf(stderr, "overrun: %.0f ms since last poll (fill %.0f ms, sleep %.0f ms), dptr %04x\n",
+					(tpoll - tlast) * 1000, (tfill - tlast) * 1000, (tpoll - tfill) * 1000, dptr);
 		} else
 		if (pos >= (long)half) {
-			pos -= half;
-			dwr(vgpc + 4, (unsigned short)(ring + pos));
+			/* pull DPTR back by half. The DSP can overwrite our write
+			   with its own update from the old value, so read it back
+			   and retry; a lost pull-back used to run off the mirror. */
+			int k;
+			for (k = 0; k < 8; k++) {
+				long p2;
+				dwr(vgpc + 4, (unsigned short)(ring + pos - half));
+				p2 = (long)drd(vgpc + 4) - (long)ring;
+				if (p2 >= 0 && p2 < (long)half) { pos = p2; break; }
+				if (p2 >= (long)half && p2 < (long)ringsz) pos = p2;
+			}
+			if (k == 8) pos -= half;
+			else if (k) retries += k;
 			wraps++;
 		}
 		freeb = (pos - (long)w - 4 + (long)half) % (long)half;
+		/* refill in pieces of at most ~23 ms so DPTR gets checked often
+		   (a full half-ring refill over ISA took up to 70 ms) */
+		capped = 0;
+		if (freeb > 4096) { freeb = 4096; capped = 1; }
 		while (freeb >= 4) {
 			short L, R;
 			if (done || !next_frame(&L, &R)) {
@@ -492,6 +517,10 @@ int main(int argc, char **argv)
 		}
 		if (done && tail >= (int)half) break;
 		if (seconds && frames >= (unsigned long)seconds * 44100) done = 1;
+		tfill = mtime();
+		tlast = tpoll;
+		if (capped && ++ncap < 8) continue;	/* more to fill: poll again now */
+		ncap = 0;
 		usleep(5000);
 		if (verbose && ++ticks % 100 == 0)
 		{
@@ -510,6 +539,6 @@ int main(int argc, char **argv)
 
 	/* leave the DSP running, silent: empty CDDAC000's input list */
 	dwr(sym("MWBI0401.FIRSTDAC"), 0);
-	printf("done, %lu frames written, %lu wraps, %lu overruns\n", frames, wraps, overruns);
+	printf("done, %lu frames written, %lu wraps, %lu overruns, %lu pull-back retries\n", frames, wraps, overruns, retries);
 	return 0;
 }

@@ -191,6 +191,9 @@ struct voice {
 	long env;		/* release envelope, 0..65536 */
 	long senv, dk;		/* held decay once looping (plucked/struck), 16.16 per block */
 	int looped;
+	long baseinc;		/* step without vibrato */
+	long vt;		/* blocks since note-on, for the vibrato LFO */
+	int vdepth;		/* vibrato depth in cents (0 = none) */
 };
 static struct voice vo[NVOICE];
 static long agec;
@@ -224,11 +227,25 @@ static double hold_tau(int prog)
 	return 0;
 }
 
+/* Delayed vibrato, as wavetable synths do for sustained instruments: the
+ * samples loop one frozen cycle, which sounds reedy and static without it.
+ * Depth in cents. */
+static int vib_depth(int prog)
+{
+	if (prog >= 72 && prog <= 79) return 16;	/* flutes, pipes */
+	if (prog >= 40 && prog <= 44) return 12;	/* solo strings */
+	if (prog == 48 || prog == 49 || prog == 110) return 8;
+	if (prog >= 52 && prog <= 54) return 10;	/* voices */
+	if (prog >= 56 && prog <= 71) return 8;		/* brass, reeds */
+	if (prog >= 80 && prog <= 87) return 6;		/* leads */
+	return 0;
+}
+
 static void set_pitch(struct voice *v)
 {
 	double semis = v->key - (v->s->root + v->s->fine / 100.0);
 	if (!v->drum) semis += ch[v->chan].bend / 8192.0 * ch[v->chan].range;
-	v->inc = (long)(65536.0 * pow(2.0, semis / 12.0) + 0.5);
+	v->baseinc = v->inc = (long)(65536.0 * pow(2.0, semis / 12.0) + 0.5);
 }
 
 static void set_gain(struct voice *v)
@@ -288,6 +305,7 @@ static void note_on(int c, int k, int vel)
 			v->dk = (long)(65536.0 * exp(-(double)BLOCK / (tau * RATE)));
 		}
 	}
+	v->vdepth = drum ? 0 : vib_depth(ch[c].prog);
 	set_pitch(v);
 	set_gain(v);
 }
@@ -335,6 +353,16 @@ static void mix(long *out, int n)
 		}
 		gl = (((v->gl * v->env) >> 16) * v->senv) >> 16;
 		gr = (((v->gr * v->env) >> 16) * v->senv) >> 16;
+		if (v->vdepth) {
+			/* 5.5 Hz, fades in from 0.25 s to 0.65 s after note-on */
+			long t = v->vt++;
+			long d0 = (long)(0.25 * RATE / BLOCK), d1 = (long)(0.65 * RATE / BLOCK);
+			if (t > d0) {
+				double amt = t >= d1 ? 1.0 : (double)(t - d0) / (d1 - d0);
+				double ph = 2 * M_PI * 5.5 * t * BLOCK / RATE;
+				v->inc = (long)(v->baseinc * (1.0 + amt * v->vdepth * 0.000578 * sin(ph)));
+			}
+		}
 		d = s->d;
 		end = s->le ? s->le : s->len;
 		/* position as one 16.16 word (samples are < 64k frames); run in
