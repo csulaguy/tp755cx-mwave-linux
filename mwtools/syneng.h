@@ -93,7 +93,7 @@ static char sdir[256];
 
 /* Loaded samples. shift = octaves pre-raised: SYN22K can only pitch a
    source up ~7 semitones, so high notes play from decimated copies. */
-struct smp { unsigned long pft; int nent, loopent, loopn, root, fine, src, shift, pg; long words; };
+struct smp { unsigned long pft; int nent, loopent, loopn, root, fine, src, shift, pg, oneshot; long words, attack; };
 #define MAXBANK 256
 static struct smp bank[MAXBANK];
 static int nbank;
@@ -151,15 +151,33 @@ static int pft_add(long from, long to)	/* data words [from,to) relative to the s
 	return n;
 }
 
-/* load idx[src] at 11025 Hz, raised `shift` octaves; returns bank index or -1 */
+/* one [1 2 1]/4 halving pass over n samples, in place; returns the new length */
+static long halve(long *y, long n)
+{
+	long i, m = n / 2;
+	for (i = 0; i < m; i++) {
+		long j = 2 * i, l = j > 0 ? y[j - 1] : y[j], r = j + 1 < n ? y[j + 1] : y[j];
+		y[i] = (l + 2 * y[j] + r) / 4;
+	}
+	return m;
+}
+
+static long gcdl(long a, long b) { while (b) { long t = a % b; a = b; b = t; } return a; }
+
+/* Load idx[src] into the DMA buffer at 11025 Hz, raised `shift` octaves
+   (D = 2^(shift+1) times fewer samples than the 22050 Hz file).
+   Loops stay exactly in tune: a short loop of L source samples is repeated
+   K times so that L*K divides by D before halving (plain rounding of a
+   5-sample loop to 2 put notes 4 semitones sharp). Returns bank index or -1. */
 static int load_wav(int src, int shift, int pg)
 {
 	char fn[512];
 	FILE *f;
 	static unsigned char w[1 << 19];
 	unsigned char *p, *c, *d = 0;
-	long n, len = 0, ls = 0, le = 0, i, m, a, z;
-	int sh;
+	long n, len = 0, ls = 0, le = 0, i, D = 2L << shift, ny, ols, olen, Lo = 0;
+	long *y;
+	int looped;
 	struct smp s;
 	short *o;
 	sprintf(fn, "%s/%s.WAV", sdir, idx[src].name);
@@ -177,47 +195,51 @@ static int load_wav(int src, int shift, int pg)
 			unsigned long k = le32(c), j;
 			for (j = 0; j < k && 4 + 24 * j + 24 <= cl; j++) {
 				unsigned char *q = c + 4 + 24 * j;
-				if (!memcmp(q + 4, "sust", 4) || j == 1) ls = le32(q + 20);
+				if (j == 1) ls = le32(q + 20);
 				if (j == 2) le = le32(q + 20);
 			}
 		} else if (!memcmp(p, "data", 4)) { d = c; len = cl / 2; }
 	}
-	if (!d) return -1;
+	if (!d || len < 2) return -1;
 	if (le > len) le = len;
-	if (le <= ls + 1) ls = le = 0;
-	m = (len + 1) / 2;
-	ls /= 2; le /= 2;
-	if (ndata + m + 600 > size / 2 || npft + 64 > 2048 / 3 || nbank >= MAXBANK) return -1;
+	looped = le > ls + 1;
+	if (looped) {
+		long L = le - ls, K;
+		if (L >= 1000 * D) K = 1;			/* long loop: rounding costs < 1 cent */
+		else K = D / gcdl(L, D);			/* smallest K with L*K divisible by D */
+		Lo = L * K / D;
+		if (Lo < 1) Lo = 1;
+		if (Lo < 256) { long r = (256 + Lo - 1) / Lo; K *= r; Lo *= r; }	/* SYN22K wants >= 256 words */
+		ols = (ls + D + D - 1) / D;			/* first output sample whose taps are all in the loop */
+		olen = ols + Lo;
+		ny = (olen + 2) * D;
+		if (ny < le) ny = le;
+	} else {
+		ols = (len + D - 1) / D;
+		olen = ols + 256;				/* one-shot: then 256 words of silence, looped */
+		ny = len + 2 * D;
+	}
+	if (ndata + olen + 16 > size / 2 || npft + 64 > 2048 / 3 || nbank >= MAXBANK) return -1;
+	if (!(y = malloc((ny + 8) * sizeof *y))) return -1;
+	for (i = 0; i < ny; i++) {
+		long j = i;
+		if (looped) { if (j >= le) j = ls + (j - ls) % (le - ls); }
+		else if (j >= len) { y[i] = 0; continue; }
+		y[i] = (short)(d[2 * j] | d[2 * j + 1] << 8);
+	}
+	{ long m = ny, k; for (k = 0; k <= shift; k++) m = halve(y, m); }
 	o = buf + ndata;
-	for (i = 0; i < m; i++) {	/* 22050 -> 11025, [1 2 1]/4 */
-		long j = 2 * i, x = (short)(d[2 * j] | d[2 * j + 1] << 8), l = x, r = x;
-		if (j > 0) l = (short)(d[2 * j - 2] | d[2 * j - 1] << 8);
-		if (j + 1 < len) r = (short)(d[2 * j + 2] | d[2 * j + 3] << 8);
-		o[i] = (short)((l + 2 * x + r) / 4);
-	}
-	for (sh = 0; sh < shift; sh++) {	/* one octave up: halve again */
-		long m2 = (m + 1) / 2;
-		for (i = 0; i < m2; i++) {
-			long j = 2 * i, x = o[j], l = j > 0 ? o[j - 1] : x, r = j + 1 < m ? o[j + 1] : x;
-			o[i] = (short)((l + 2 * x + r) / 4);
-		}
-		m = m2; ls /= 2; le /= 2;
-	}
-	if (le > ls + 1) {	/* unroll short loops to >= 256 words */
-		long L = le - ls, k = (256 + L - 1) / L;
-		for (i = le; i < ls + k * L; i++) o[i] = o[i - L];
-		le = ls + k * L; a = ls; z = le;
-	} else {		/* one-shot: loop on 16 words of silence */
-		for (i = m; i < m + 16; i++) o[i] = 0;
-		a = m; z = m + 16;
-	}
+	for (i = 0; i < olen; i++) o[i] = (short)(!looped && i >= ols ? 0 : y[i]);
+	free(y);
 	s.pft = phys_at(6 * npft);
-	s.loopent = pft_add(0, a);
-	s.loopn = pft_add(a, z);
+	s.loopent = pft_add(0, ols);
+	s.loopn = pft_add(ols, olen);
 	s.nent = s.loopent + s.loopn;
 	s.src = src; s.shift = shift; s.pg = pg;
 	s.root += 12 * shift;
-	s.words = (z + 1) & ~1L;
+	s.words = (olen + 1) & ~1L;
+	s.oneshot = !looped;
+	s.attack = ols;
 	ndata += s.words;
 	bank[nbank] = s;
 	return nbank++;
@@ -303,7 +325,7 @@ static void syn_load_needed(void)
 		for (k = 0; k < 128; k++) {
 			int src, sh;
 			if (!syn_need[pg][k] || (src = zone_pick(pg, k)) < 0) continue;
-			sh = pg == 128 ? 0 : shift_for(src, k);
+			sh = shift_for(src, k);
 			for (i = 0; i < nw; i++) if (want[i].src == src && want[i].shift == sh) break;
 			if (i == nw) { if (nw == 2048) continue; want[nw].src = src; want[nw].shift = sh; want[nw].pg = pg; want[nw].w = 0; nw++; }
 			want[i].w += syn_need[pg][k];
@@ -321,7 +343,7 @@ static void syn_load_needed(void)
 		for (k = 0; k < 128; k++) {
 			int src, sh;
 			if (!syn_need[pg][k] || (src = zone_pick(pg, k)) < 0) continue;
-			sh = pg == 128 ? 0 : shift_for(src, k);
+			sh = shift_for(src, k);
 			for (i = 0; i < nbank; i++) if (bank[i].src == src && bank[i].shift == sh) { zbank[pg][k] = (short)i; break; }
 		}
 }
@@ -353,13 +375,13 @@ static const char *syn_prog_sample(int pg)
 }
 
 /* ---------------- voices ---------------- */
-static int nv = 8;
+static int nv = 16;
 static long gain = 0x7fff;		/* master: full-scale voice level */
 static int chgain[16] = {100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100};	/* mixer, % */
 static int chmute[16];			/* mixer mute (note-ons dropped) */
 static int transpose;			/* semitones */
 static unsigned long vcb0, dbuf, global;
-struct voice { int on, chan, key, vel, sus; unsigned long age; };
+struct voice { int on, chan, key, vel, sus; unsigned long age; double until; };	/* until: when it falls silent (on: never) */
 static struct voice vo[SYN_MAXV];
 static unsigned long agec;
 static unsigned short errident;		/* first nonzero DSP error seen */
@@ -389,12 +411,14 @@ static void voice_release(int i)
 {
 	dwr(vcb0 + 2 * VCBW * i + 4, 0x100);
 	vo[i].on = 0;
+	vo[i].until = now() + 1.0;	/* the release envelope takes about a second */
 }
 
 static void voice_off(int i)
 {
 	dwr(vcb0 + 2 * VCBW * i + 0x1c, 0);
 	vo[i].on = 0;
+	vo[i].until = 0;
 }
 
 static void syn_note_off(int c, int k)
@@ -419,13 +443,17 @@ static void syn_note_on(int c, int k, int vel)
 	if (chmute[c]) return;
 	if (c != 9) k += transpose;
 	if (k < 0 || k > 127 || !(s = pick(c == 9 ? 128 : chprog[c], k))) return;
-	for (i = 0; i < nv; i++)
-		if (vo[i].on && vo[i].chan == c && vo[i].key == k) { v = i; break; }
-	if (v < 0) for (i = 0; i < nv; i++) if (!vo[i].on && vo[i].age < oldest) { oldest = vo[i].age; v = i; }
-	oldest = ~0UL;
-	if (v < 0) for (i = 0; i < nv; i++) if (vo[i].age < oldest) { oldest = vo[i].age; v = i; }
+	{	/* voice: same note again (and drums re-hit) > silent > fading out soonest > oldest held */
+		double tn = now(), best = 1e30;
+		for (i = 0; i < nv; i++)
+			if (vo[i].chan == c && vo[i].key == k && (vo[i].on || (c == 9 && vo[i].until > tn))) { v = i; break; }
+		if (v < 0) for (i = 0; i < nv; i++) if (!vo[i].on && vo[i].until <= tn && vo[i].age < oldest) { oldest = vo[i].age; v = i; }
+		if (v < 0) for (i = 0; i < nv; i++) if (!vo[i].on && vo[i].until < best) { best = vo[i].until; v = i; }
+		oldest = ~0UL;
+		if (v < 0) for (i = 0; i < nv; i++) if (vo[i].age < oldest) { oldest = vo[i].age; v = i; }
+	}
 	pc = ((long)(k - s->root) * 100 - s->fine) * 4096 / 1200;
-	if (pc > 0x0a00) pc = 0x0a00;	/* SYN22K's fetch limit */
+	if (pc > 0x0955) pc = 0x0955;	/* SYN22K's fetch limit: 12 words a tick = +7 semitones */
 	if (pc < -0x3000) pc = -0x3000;
 	memset(b, 0, sizeof b);
 	b[0] = (unsigned short)voice_level(c, vel);
@@ -444,8 +472,15 @@ static void syn_note_on(int c, int k, int vel)
 	dwrn(vcb0 + 2 * VCBW * v + 2, b, 15);
 	dwr(global + 0xa, 1);
 	laststart = now();
-	vo[v].on = c != 9;	/* drums are one-shots: they ring out and their voice is free to reuse */
 	vo[v].chan = c; vo[v].key = k; vo[v].vel = vel; vo[v].sus = 0; vo[v].age = ++agec;
+	if (c == 9 || s->oneshot) {	/* one-shots ring out by themselves; key-up doesn't matter */
+		double rate = 11025.0, f = pc / 4096.0;
+		while (f >= 1) { rate *= 2; f -= 1; }
+		while (f < 0) { rate /= 2; f += 1; }
+		rate *= 1 + f * (0.6931 + f * (0.2402 + f * 0.0555));	/* 2^f */
+		vo[v].on = 0;
+		vo[v].until = now() + s->attack / rate;
+	} else { vo[v].on = 1; vo[v].until = 1e30; }
 	notes_played++;
 	if (!errident) errident = drd(0x158);
 }

@@ -299,3 +299,14 @@ samples fetched by DMA through DMARQST/SDMARQST) is not decoded yet.
 - `dist/mwsyn-0.1.tar.gz`: src + syni.img + install.sh (builds on the 755, installs /opt/mwave/syn
   and /usr/local/bin/mwmidi). `mwmidi FILE.MID [VOICES] [VOLUME%]`. Contains IBM DSP code: private.
 - Next: per-GM-program samples + drums (mwwt's map), pan, pitch bend, a tracker-style CLI mixer.
+
+### GM instruments + drums on SYN22K (2026-12-10)
+- Per-song sample loading with mwwt's GM map (+ drum set); mwdma now allocates several blocks
+  (`kb=512`): the DSP addresses samples page by page, so blocks needn't be adjacent.
+- Pitch measured on the DSP (mwpitch): rate = 11025 * 2^(pitch/0x1000), exact from -3 octaves to
+  +7 semitones; above ~0x955 the 12-word fetch limit caps it at ~16.8 kHz.
+- Halving 22050 -> 11025 rounded loop lengths: 95 of 486 looped samples > 20 cents off, short loops
+  up to ~4 semitones. Fixed: short loops repeated K times so L*K divides by the decimation factor.
+- Restarting a sounding voice switches samples cleanly (mwretrig). Drums were inaudible because
+  their voices were reused immediately; voices now track when they fall silent.
+- 16 voices run clean (cnt.mid, 898 notes, ERRIDENT 0000). Default is now 16.
