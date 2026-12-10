@@ -1,66 +1,84 @@
-# mwtools: talking to the IBM Mwave DSP on a ThinkPad 755CE/CX from Linux
+# mwsyn 0.1: sound on the IBM Mwave DSP, ThinkPad 755CX/CE, Linux 2.2 (Debian woody)
 
-Bring-up tools for the Mwave DSP, built from IBM's own Mwave 2.24 DOS code
-(`DOSXAPI.DLL`, `MWDP0400.EXE`). Target: Debian woody (gcc 2.95, kernel 2.4, i386).
+Contains IBM DSP code (`dsp/*.img`) and works from IBM's instrument samples:
+private use only.
 
-## Build (on the ThinkPad)
+## Install
 
-    make
+    sh install.sh          # as root, on the 755: builds, installs to /opt/mwave/syn,
+                           # /usr/local/bin, /usr/local/sbin, /etc/init.d/mwave
 
-## Step 1: find the DSP
+## Two ways to run the DSP
 
-    ./mwprobe            # read-only: ask the BIOS for the Mwave config, read the chip id
-    ./mwprobe -v         # same, logging every port the BIOS touches
-    ./mwprobe --on       # power the DSP on and program config regs like IBM does
-    ./mwprobe --off      # power it off again
+**Shared mode (normal): `mwpcmctl up`**, also run at boot by `/etc/init.d/mwave`.
+The DSP runs the wavetable synth and a PCM input side by side. The DSP's
+DAC task (CDDAC000) adds them together, so everything below can play at once:
 
-`mwprobe` calls the ThinkPad BIOS (`INT 15h AX=5380h BX=6000h`) through the
-kernel's vm86 support, the same way `vbetool` does. It prints the config
-block (DSP base port, IRQ, UART/MIDI/SB settings), then reads the DSP control
-register. Success looks like an id of `21` or `29` (IBM's code accepts those).
-A read of `ffff` means the DSP is off or the base port is wrong; try `--on`.
+| Device | What | Module |
+|---|---|---|
+| `/dev/dsp` | PCM playback: 8/16-bit, mono/stereo, 4-48 kHz (resampled to 44.1 kHz). No capture, no mmap. | `mwdsp.o` |
+| `/dev/mixer` | VOLUME, PCM, SYNTH | `mwdsp.o` |
+| `/dev/sequencer` | MIDI port "Mwave SYN22K wavetable" (playmidi -e, kmid external MIDI) | `mwmidi.o` + `sound.o` |
+| `/dev/music` | the same port listed as a synth | |
+| `/dev/midi00` | raw MIDI bytes | |
 
-## Step 2: read and write DSP memory
+The synth half of the MIDI port is the `mwmidid` daemon. It keeps a full
+General MIDI set in RAM (2 MB, 312 samples), so a program can pick any
+instrument at any time. The set is built once (about 36 s on a P75, with a
+progress bar) and cached in `/var/cache/mwmidid.bank`. After that a start
+loads it in about 1.5 s, even if the buffer lands at other physical
+addresses. Its log is `/var/log/mwmidid.log`.
 
-    ./mwmem 0xBASE           # test 64 words of data store and instruction store
-    ./mwmem 0xBASE --hold    # put the DSP in reset first (needed if it's running)
-    ./mwmem 0xBASE --size    # also find the memory sizes
-    ./mwmem 0xBASE --dump d 0 64    # hex dump (d = data store, i = instruction store)
+    mwpcmctl up | down | status
+    mwpcmctl up --pcm-only     # just /dev/dsp + /dev/mixer, no synth (older, lighter image)
 
-The memory test saves the original contents and writes them back afterwards.
+**Standalone synth: `mwtrk` / `mwmidi` with shared mode down.** They bring the
+DSP up and down themselves and load only the samples the song uses.
 
-## What to send back
+## Players
 
-The complete output of `./mwprobe -v`, then `./mwprobe --on` if needed, then
-`./mwmem BASE --hold --size`. If the machine freezes, note the last thing printed.
+    mwtrk     [-x] [-n VOICES] [-m utf8|cp437|dec] [FILE.MID | DIR]   # tracker, DSP synth
+    mwtrk-oss [same options] [-o /dev/dsp]                            # tracker, CPU-mixed samples to /dev/dsp
+    mwtrk-seq [same options] [-o PORT]                                # tracker, MIDI out through /dev/sequencer
+    mwmidi FILE.MID [VOICES] [VOLUME%]                                # plain player, DSP synth
+    mwseqplay [-l] [-m] [-d PORT] FILE.MID                            # MIDI file through /dev/sequencer (-m: /dev/music)
+    mwplayoss FILE.WAV | --tone HZ SECONDS RATE BITS CHANNELS         # WAV through /dev/dsp
 
-## Hardware notes (from IBM's code)
+Tracker keys: F1 help, F2 open, F10 menus, Space play/pause, Q quit. Mouse:
+PuTTY/xterm mouse reporting, or the TrackPoint on the console through
+`/dev/psaux` when gpm isn't running (`MWTRK_NOPS2=1` turns that off).
 
-| Port | Use |
+`mwtrk` and `mwmidi` share the synth with `mwmidid` through an owner lock
+(`/var/run/mwsyn.owner`). When a player starts, `mwsynctl` asks the daemon to
+step aside. The daemon also lets go after 10 s without MIDI, and takes the
+synth back on the next MIDI byte.
+
+## Boot
+
+`/etc/init.d/mwave` (S95) runs `mwpcmctl up` and prints each step:
+
+    Starting Mwave DSP sound:
+      DSP: OS, codec, wavetable synth, PCM input...
+      /dev/dsp, /dev/mixer: ready
+      /dev/sequencer, /dev/midi00: Mwave SYN22K MIDI port
+      wavetable samples: 312 (2111 KB) from cache
+
+- `touch /etc/mwave.noboot` stops it starting at boot.
+- If a start ever hangs the machine, the next boot skips the DSP and says so.
+  To retry: `rm /var/lib/mwave/starting; /etc/init.d/mwave start`.
+
+## Safety
+
+- The synth streams samples by ISA bus-master DMA (channel 7). Powering the
+  DSP off while that DMA is live can hard-hang the 755. The scripts always
+  mask channel 7 first. Use `mwpcmctl down` or `mwsynctl down`, never
+  `mwprobe --off` by hand while the synth runs.
+- If a player is ever killed hard: `/opt/mwave/syn/mwsynctl force-down`.
+
+## Files
+
+| Path | What |
 |---|---|
-| BASE+0 | control: id in bits 0-6, config mode bit 7, I-store mode bit 10, reset bit 13, run bit 15 |
-| BASE+4 | memory address (word address); config index in config mode |
-| BASE+8 | data-store word / top 8 bits of an instruction; config data in config mode |
-| BASE+A | low 16 bits of an instruction |
-| BASE+C | read-and-clear data |
-
-- Instructions are 24 bits: opcode in bits 16-23, operand in bits 0-15.
-- Data-store addresses inside DSP modules are byte addresses; the port wants word addresses (>>1).
-- The port offsets match the later 3780i (`drivers/char/mwave/3780i.h`), but the control bits are different.
-
-## `.DSP` module format (tools/dspdump.py)
-
-The files are RIFF `MSP ` object files. Each has a table of contents
-(`toc`), a module header (`mod`), tasks (`task`: frame manager, sample rate,
-STANDBY/MAIN entry points) and segments (`code`/`data`). A segment holds
-`shdr`, `imag` (initialised words; the rest of the segment is BSS),
-`pubs` (symbols; data symbols are byte addresses), `xtrn` (28-byte relocation
-records pointing at names in `dstr`), `nstr`, plus connection descriptors
-(`gpc`, `itcb`, `ipc`, `dma`). Relocation adds an address to the low 16 bits
-of the target word. `MWOS2780.DSP` is the DSP's OS (scheduler, frame
-manager, `INITRTN`, a `DONEINIT` flag) and is relocatable too.
-
-(These need Python 3.6+, so run them on your modern machine, not on woody.)
-
-    python3 tools/dspdump.py FILE.DSP     # dump one module
-    MWFILES=path/to/extracted python3 tools/dspdump.py   # check every module
+| `/opt/mwave/syn/` | binaries, modules (`mwdma.o`, `mwdsp.o`, `mwmidi.o`), DSP images (`syni.img`, `play.img`) and symbol maps (`syni.sym`, `syna.sym`, `play.sym`) |
+| `/opt/mwave/samples/` | IBM's instrument WAVs (from mwmidwin.exe) |
+| `mwdma.o kb=2048` | sample buffer below 16 MB. `mwmemflush` runs first to push the page cache out of low memory. |

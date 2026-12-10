@@ -370,3 +370,21 @@ User verdict on the result: "sounds a FUCKTON better".
   its blocks), reload 0.3 s. mwsynctl SIGUSR1s mwmidid so mwtrk/mwmidi can take the synth;
   mwmidid also lets go after 10 s idle and takes it back on the next MIDI byte.
 - mwseqplay: MIDI file -> /dev/sequencer (SEQ_MIDIOUT, kernel-timed) or /dev/music (-m).
+
+### mwtrk-seq, boot script, relocatable bank cache (2026-12-10)
+- mwtrk-seq: third tracker build (-DMWTRK_SEQ, seqsyn.h). Notes go out as MIDI to an OSS
+  sequencer MIDI port (SEQ_MIDIOUT, sent as they come due; -o picks the port). Bug found: the
+  tracker's seek sets chprog directly, so program changes before the play point never reached
+  the port (everything played piano); seqsyn now sends the channel's program before a note
+  whenever it differs from the last one sent.
+- /etc/init.d/mwave (S95): mwpcmctl up with step output; mwmidid -p shows a progress bar
+  while it builds the GM bank and only detaches once the bank is loaded. Hang guard:
+  /var/lib/mwave/starting exists while starting; a boot that finds it skips the DSP.
+  /etc/mwave.noboot disables it at boot. Full start measured 18 s with a cached bank.
+- Bank cache is relocatable: buffer pages map 1:1 by offset, so on load every PFT entry and
+  sample pointer is moved from the saved block list to the current one (verified offline:
+  relocated == fresh build, byte for byte). Reload 1.4 s after mwdma moved 0x710000 -> 0xc50000.
+  The 36 s build is a one-off unless the cache is missing or the recipe (CMAGIC) changes.
+- OPEN: the user reports the sequencer path (mwmidid's GM bank) sounding bad even after the
+  program fix. Not reproduced by measurement yet; next: a silent capture of the synth output
+  (pre-gain) to compare mwtrk and mwtrk-seq on the same song.
