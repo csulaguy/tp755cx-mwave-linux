@@ -262,3 +262,10 @@ samples fetched by DMA through DMARQST/SDMARQST) is not decoded yet.
   (ERRIDENT stays 0). Likely the per-frame DMA packet budget (STRIDE table at OS 0x100 is all zero;
   IBM's CHANGEDMA sets STRIDE[slot] = PACKET | MAXPAK<<11).
 - `poweroff` over telnet must be `nohup poweroff &`; a plain background job dies with the session.
+- **DMA request format (corrected):** {ctl1 = 0x6400 | length in words, ctl2 = 0, host lo, host hi,
+  DSP dest}. SYN22K asks for 8 words a tick at pitch 0 and at most 12 (0x640c); dests step 12
+  words round the voice's 0x40-word buffer. Frame manager: 32-sample frames at 44.1 kHz =
+  1378 ticks/s, so pitch 0 = 11025 samples/s and the cap is ~16.5k/s. STRIDE = 0x1003
+  (IBM's PACKET|MAXPAK<<11) changed nothing. So SYN22K is built for 11 kHz samples:
+  pitch 0 = 11025 Hz source, usable up to about +0x0a00 (7 semitones). Plan: resample
+  IBM's 22 kHz WAVs to 11025 on the host (also halves buffer use).
