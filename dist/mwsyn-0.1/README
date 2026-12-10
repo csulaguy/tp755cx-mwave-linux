@@ -9,8 +9,10 @@ into a DMA buffer (mwdma.o) and drives voice blocks. Piano for all melodic chann
 drums skipped. Contains IBM DSP code (syni.img): private use only.
 
 mwtrk - tracker-style player/mixer (run it on the 755's own console)
-  mwtrk [-x] [-n VOICES] [-m cp437|dec|utf8] [FILE.MID | DIR]
+  mwtrk [-x] [-n VOICES] [-m utf8|cp437|dec] [FILE.MID | DIR]
   Brings the DSP up and down itself (mwsynctl). Scrolling pattern view of
   all 16 channels, per-channel faders, VU meters, mute/solo, master volume,
   transpose, tempo, loop, file browser. F1 keys, F2 open, F10 menus, Q quit.
+  Mouse: PuTTY/xterm mouse reporting, or on the console the TrackPoint via
+  /dev/psaux (when gpm is not running; MWTRK_NOPS2=1 turns that off).
   If it is ever killed hard, run: /opt/mwave/syn/mwsynctl down

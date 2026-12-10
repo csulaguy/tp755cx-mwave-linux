@@ -360,7 +360,7 @@ static int syn_init(const char *symf, const char *dir)
 }
 
 /* ---------------- MIDI file: parsed into one time-ordered event list ---------------- */
-struct mev { unsigned long tick; double t; unsigned char st, a, b, trk; };
+struct mev { unsigned long tick; double t; unsigned long us; unsigned char st, a, b, trk; };	/* us: tempo, for 0xff/0x51 */
 struct song {
 	struct mev *ev;
 	long nev;
@@ -436,7 +436,7 @@ static int song_load(struct song *s, const char *fn)
 		if (st == 0xff) {
 			int type = *p++;
 			unsigned long l = vlq(&p, t[k].end);
-			if (type == 0x51 && l == 3) { tempo = (p[0] << 16) | (p[1] << 8) | p[2]; e.a = 0x51; }
+			if (type == 0x51 && l == 3) { tempo = (p[0] << 16) | (p[1] << 8) | p[2]; e.a = 0x51; e.us = tempo; }
 			if (type == 0x2f) t[k].done = 1;
 			p += l;
 			if (e.a != 0x51) e.st = 0;
