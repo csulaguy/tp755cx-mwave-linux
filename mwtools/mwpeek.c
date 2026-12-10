@@ -2,6 +2,7 @@
  * mwpeek - read or write Mwave D-store words while the DSP runs.
  *   mwpeek BASE WORDADDR [COUNT]        dump COUNT words (hex)
  *   mwpeek BASE WORDADDR=VALUE ...      write words
+ *   mwpeek BASE -f WORDADDR COUNT VALUE fill COUNT words with VALUE
  *   mwpeek BASE -i WORDADDR [COUNT]     dump I-store (24-bit)
  *   mwpeek BASE -c                      dump config registers 0..0x1f
  * Addresses are WORD addresses (byte address / 2) in hex.
@@ -26,6 +27,19 @@ int main(int argc, char **argv)
 		for (i = 0; i < 0x20; i++)
 			printf("%scfg%02x=%04x", i % 8 ? " " : (i ? "\n" : ""), i, mw_cfg_read(base, i));
 		printf("\n");
+		return 0;
+	}
+	if (!strcmp(argv[2], "-f") && argc == 6) {
+		unsigned short buf[256];
+		unsigned long n2 = strtoul(argv[4], 0, 0), done = 0;
+		a = strtoul(argv[3], 0, 16);
+		for (i = 0; i < 256; i++) buf[i] = strtoul(argv[5], 0, 16);
+		while (done < n2) {
+			unsigned long c = n2 - done > 256 ? 256 : n2 - done;
+			mw_dwrite(base, a + done, buf, c);
+			done += c;
+		}
+		printf("D%04x..D%04lx <- %s\n", a, a + n2 - 1, argv[5]);
 		return 0;
 	}
 	if (!strcmp(argv[2], "-i")) { istore = 1; k = 3; }
