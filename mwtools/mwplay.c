@@ -242,7 +242,9 @@ static int next_frame(short *L, short *R)
 int main(int argc, char **argv)
 {
 	unsigned long ring, ringsz, vgpc, fmcd, dds, tcb, w, half, wraps = 0, overruns = 0;
-	int tn = 0, meio = 0;
+	int tn = 0, meio = 0, nextra = 0;
+	const char *extra[8], *pokes[16];
+	int npoke = 0;
 	unsigned short switch_lo = 0, switch_hi = 0;
 	unsigned short c, d0, fb[38];
 	int i, seconds = 0, done = 0, tail = 0, verbose = 1;
@@ -264,6 +266,8 @@ int main(int argc, char **argv)
 		else if (!strcmp(argv[i], "-q")) verbose = 0;
 		else if (!strcmp(argv[i], "--no-task")) no_task = 1;
 		else if (!strcmp(argv[i], "--no-vgpc")) no_vgpc = 1;
+		else if (!strcmp(argv[i], "--task") && i + 1 < argc && nextra < 8) extra[nextra++] = argv[++i];
+		else if (!strcmp(argv[i], "--poke") && i + 1 < argc && npoke < 16) pokes[npoke++] = argv[++i];
 		else if (!strcmp(argv[i], "--meio") && i + 1 < argc) {
 			meio = 1;
 			if (sscanf(argv[++i], "%hx,%hx", &switch_lo, &switch_hi) != 2) {
@@ -374,6 +378,31 @@ int main(int argc, char **argv)
 		printf("MEIO: codec up, switch banks %04x %04x (CW3 %04x CW4 %04x PIOPORT %04x ISPPCR2 %04x ISPPCR3 %04x)\n",
 		       switch_lo, switch_hi, drd(sym("CDC16CW3")), drd(sym("CDC16CW4")), drd(sym("PIOPORT")),
 		       drd(sym("ISPPCR2")), drd(sym("ISPPCR3")));
+	}
+	/* --poke ADDR=VAL (byte address, symbol names allowed) before linking */
+	for (i = 0; i < npoke; i++) {
+		char nm[80];
+		unsigned int v;
+		unsigned long a;
+		const char *eq = strchr(pokes[i], '=');
+		if (!eq || eq - pokes[i] >= (int)sizeof nm) { printf("bad --poke %s\n", pokes[i]); return 1; }
+		memcpy(nm, pokes[i], eq - pokes[i]); nm[eq - pokes[i]] = 0;
+		a = (nm[0] >= '0' && nm[0] <= '9') ? strtoul(nm, 0, 16) : sym(nm);
+		v = strtoul(eq + 1, 0, 16);
+		dwr(a, (unsigned short)v);
+	}
+	/* extra FM tasks on the CDDAC frame manager (--task NAME, repeatable) */
+	for (i = 0; i < nextra; i++) {
+		char k[80];
+		unsigned long xd, xt;
+		snprintf(k, sizeof k, "TASK.%s.dds", extra[i]); xd = sym(k);
+		snprintf(k, sizeof k, "TASK.%s.tcb", extra[i]); xt = sym(k);
+		snprintf(k, sizeof k, "TASK.%s.actv", extra[i]);
+		dwr(xt + 0x0e, sym(k));
+		dwr(xt + 0x0c, drd(fmcd + 0x18));
+		dwr(fmcd + 0x18, xd);
+		printf("%s linked (DDS %04lx)\n", extra[i], xd);
+		if (health(extra[i])) return 1;
 	}
 	if (no_task) return 0;
 

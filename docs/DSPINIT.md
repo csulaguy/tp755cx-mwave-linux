@@ -240,3 +240,20 @@ before the switch banks, so it can't measure them. AIC1 is a TI TLC32044
   (unlink 30:01AC, count at +32), and for protocol != 2 writes one DSP word at
   segment base + gpc offset + 6 through 12:007B. Still to decode: which words
   of the output and input control blocks get written for a plain connection.
+- Correction: 31:0840 is the DISCONNECT path (unlinks list entries at +2C,
+  virtual inputs at +3C via 31:11D5, patches the previous NEXT word in DSP
+  memory, DONERT handshake). The connect path is behind 19:0355.
+
+## FM22OPL3 on the CDDAC frame manager (experiment)
+- Linked with mwplay --task FMSYNTH (fm.img: OS+INIX+BIOS+MEIO+FM22OPL3,
+  RING shrunk to 16K, FMBUF reserved). The task runs and the OS stays up.
+- FMSYNTH MAIN reads its DDS: +0 = output data pointer, +6 = second control
+  word, +3E, +40 into SYSTMP0-3; mixer writes 64 words (32 stereo frames)
+  through +0 and advances it by 0x80 bytes per frame. Like CDDAC's DPTR it is
+  never wrapped by the task (seen 2900 -> ... -> FFC0, then stuck).
+- So GPC pointers are wrapped/synchronized elsewhere: the OS NRT task GPCSYNC
+  (SYNC segment, I 02F1) with control blocks GPCASCB (PDSEG.1+0) and GPCSCB
+  (PDSEG.1+4), and the download step writes "GPC control words" from the gpc
+  chunk's +0x40 field. Next: decode GPCSYNC and the +0x40 control word list,
+  then connect FM_SYNTH_OUTPUT -> CDDAC_INPUT the way the manager does.
+- PDSEG+2 = PCCB (PC command block, how the host sends OPL register writes).
