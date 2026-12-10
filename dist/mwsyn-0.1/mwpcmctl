@@ -71,6 +71,7 @@ up)
     if insmod $D/mwmidi.o >> $LOG 2>&1; then
       Q=`awk '$2=="mwmidiq" {print $1}' /proc/devices`
       rm -f /dev/mwmidiq; mknod /dev/mwmidiq c $Q 0; chmod 600 /dev/mwmidiq
+      [ -e /dev/music ] || mknod /dev/music c 14 8
       chmod 666 /dev/sequencer /dev/music /dev/midi00 /dev/midi01 2>/dev/null
       $D/mwmidid -s $SYM || echo "mwpcmctl: mwmidid didn't start, see /var/log/mwmidid.log"
     else
