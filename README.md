@@ -1,22 +1,40 @@
 # tp755cx-mwave-linux
 
-Mwave drivers for Linux for the IBM ThinkPad 755CE/CX.
+Linux sound for the IBM Mwave DSP in the ThinkPad 755CE/CX (Debian woody,
+kernel 2.2): powers the DSP on through the BIOS, loads IBM's DSP code without
+IBM's Mwave manager, and gives Linux
 
-Driving the IBM Mwave DSP on a ThinkPad 755CX directly from Linux (Debian
-woody, kernel 2.2): power it on through the BIOS/SMI interface, load IBM's DSP
-modules, and play audio, without IBM's Mwave manager.
+- `/dev/dsp` and `/dev/mixer` (OSS PCM playback: mpg123, sox and the like),
+- `/dev/sequencer`, `/dev/music`, `/dev/midi00`: a MIDI port played by the
+  DSP's wavetable synth,
+- `mwtrk`, a tracker-style MIDI player, in three builds (DSP synth, CPU mix
+  to `/dev/dsp`, MIDI through `/dev/sequencer`),
+
+all of it at the same time, started at boot with a progress display.
+
+**Start here:** [`dist/mwsyn-0.1/README.md`](dist/mwsyn-0.1/README.md) (install
+and use), or the ready package `dist/mwsyn-0.1.tar.gz`.
 
 | Path | What |
 |---|---|
-| `mwtools/` | C tools that run on the 755: `mwprobe` (BIOS query, DSP power-on), `mwplay` (boot the DSP OS, board init, MEIO codec setup, play WAV), `aicplay`, `mwpeek`, test scripts |
-| `loader/` | `.DSP` module parser and linker (`mwlink.py`) that builds the DSP memory image |
-| `analysis/` | Tools for getting at IBM's files: 8086/DOS emulator for the Sydex disk extractors, FAT12, InstallShield 3 / PKWARE DCL, NE lister |
-| `bin/tn755.py` | Runs shell commands on the 755 over telnet |
-| `docs/STATUS.md` | Where things stand |
-| `docs/HANDOFF.md` | Hardware notes and the `.DSP` format |
+| `dist/mwsyn-0.1/` | the installable package: sources, DSP images, install script, boot script |
+| `mwtools/` | the C sources (kernel modules, daemon, players, test tools) |
+| `loader/` | IBM `.DSP` module parser and the linker (`mwlink.py`) that builds DSP memory images |
+| `mwdev/` | `mwdos`: runs IBM's Mwave Developers Toolkit (DSP assembler, C compiler, linker) headless in DOSBox |
+| `analysis/`, `tools/` | getting at IBM's files: 8086/DOS emulator for the Sydex disk extractors, FAT12, InstallShield 3 / PKWARE DCL, NE lister |
+| `docs/STATUS.md` | findings and progress, in order |
+| `ibm/`, `ibm-files/` | IBM's software, DSP code, samples and toolkit (see below) |
 
-This repository holds only our own code and notes. IBM's software, DSP
-microcode and samples are not included; you need your own copy of the Mwave
-2.24 for Windows 3.1 disks.
+## IBM material
 
-Status: WAV playback works on the 755CX speaker (`mwtools/test.sh`). MIDI (FM, then wavetable) is next. See `docs/STATUS.md`.
+This repository includes IBM's Mwave driver disks, DSP microcode, wavetable
+samples and developer toolkit, and DSP images built from them. **They are the
+property of IBM (and, for the toolkit, Intermetrics), not of this project's
+author, and are not covered by this project's license.** They are here only so
+this long-abandoned hardware can still be used and preserved. Details, owners
+and a takedown contact: [`NOTICE.md`](NOTICE.md).
+
+## License
+
+The project's own code and documentation: license to be decided. Until a
+`LICENSE` file is added, all rights reserved.

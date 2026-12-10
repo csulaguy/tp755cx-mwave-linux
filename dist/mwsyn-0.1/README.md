@@ -1,12 +1,21 @@
 # mwsyn 0.1: sound on the IBM Mwave DSP, ThinkPad 755CX/CE, Linux 2.2 (Debian woody)
 
-Uses IBM's DSP code and instrument samples, which you supply (see
-"IBM files" below).
+Uses IBM's DSP code and instrument samples (see "IBM files" below).
+
+> **Copyright notice.** The DSP microcode (`dsp/*.img`, `*.sym`, built from
+> IBM's `.DSP` modules) and the instrument samples are copyright ©
+> International Business Machines Corporation. They are not the property of
+> this package's author, who claims no ownership of them and no right to
+> license them, and they are not covered by this package's license. They are
+> provided as is, without warranty, only so this abandoned hardware can still
+> be used. IBM, Mwave and ThinkPad are trademarks of IBM (ThinkPad now of
+> Lenovo). Rights holders who want them removed: open an issue on the
+> project's repository. Full notice: `NOTICE.md` in the repository.
 
 ## IBM files: what goes where
 
-Two sets of IBM files are needed, and neither is part of this package. Both
-come from IBM's Mwave 2.24 drivers for Windows 3.1, which archive sites still
+Two sets of IBM files are needed. This package already includes the built
+DSP images (`dsp/`); the samples you add yourself. Both come from IBM's Mwave 2.24 drivers for Windows 3.1, which archive sites still
 carry:
 
 | IBM download | What's in it |
