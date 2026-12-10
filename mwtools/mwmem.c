@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /*
  * mwmem - step 2: prove we can read and write DSP memory.
  *

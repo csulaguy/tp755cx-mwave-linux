@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 # Play a MIDI file on SYN22K:  SYN22K (22.05k stereo) -> SBUF -> INT2244 -> IOUT -> CDDAC000
 # SAFE ORDER: load (ch7 masked) -> cascade -> mwsyn -> notes off -> mask ch7 -> mwprobe --off.
 MID=${1:-/root/midisamples/cnt.mid}; NV=${2:-8}; VOL=${3:-100}

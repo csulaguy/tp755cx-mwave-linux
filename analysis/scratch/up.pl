@@ -1,4 +1,6 @@
 #!/usr/bin/perl
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 # up.pl FILE... : POST files to the analysis box
 use IO::Socket::INET;
 for my $f (@ARGV) {

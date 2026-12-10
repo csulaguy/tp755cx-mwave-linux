@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /* mwpitch - measure SYN22K's playback rate per pitch value: start one voice on
  * a long looped sample, dump the VCB twice, report which words move and how fast.
  *   mwpitch [-s SYMFILE] [-d SAMPLEDIR] SAMPLE PITCH...   (pitch in hex, signed ok)

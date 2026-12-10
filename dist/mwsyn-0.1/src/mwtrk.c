@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /* mwtrk - tracker-style MIDI player and mixer for the Mwave DSP wavetable
  * synth (IBM SYN22K) on the ThinkPad 755. Text UI, no library dependencies.
  *

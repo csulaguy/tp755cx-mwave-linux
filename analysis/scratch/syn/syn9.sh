@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 # DMA enabled BEFORE note-on so no request goes unserviced (ERRIDENT 0100).
 cd /root/mw2/mwtools
 P="./mwpeek 0x4e30"

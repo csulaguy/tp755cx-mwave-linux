@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /* mwwt - General MIDI wavetable player using IBM's Mwave instrument samples.
  *
  * Mixes on the host and writes a 22.05 kHz stereo 16-bit WAV to a file or a

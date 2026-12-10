@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 """Extract InstallShield 3 .Z archives (PKWARE DCL implode), self-contained.
 blast() is a port of Mark Adler's zlib contrib/blast.c."""
 import struct, sys, os

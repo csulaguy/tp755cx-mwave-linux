@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /*
  * mwpeek - read or write Mwave D-store words while the DSP runs.
  *   mwpeek BASE WORDADDR [COUNT]        dump COUNT words (hex)

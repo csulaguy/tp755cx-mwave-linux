@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 # mwmidi - play a General MIDI file on the Mwave DSP wavetable synth (IBM SYN22K).
 #   mwmidi FILE.MID [VOICES 1-16, default 16] [VOLUME %, default 100]
 D=/opt/mwave/syn

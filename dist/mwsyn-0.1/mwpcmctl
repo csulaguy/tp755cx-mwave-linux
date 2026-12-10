@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 # mwpcmctl up|down|status - the Mwave DSP as a shared sound device:
 #   wavetable synth (SYN22K -> INT2244S) and OSS /dev/dsp (host ring) both feed CDDAC000,
 #   which sums its inputs. /dev/dsp + /dev/mixer come from the mwdsp module; mwtrk and

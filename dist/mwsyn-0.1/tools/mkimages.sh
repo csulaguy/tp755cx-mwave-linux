@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 # Build the three DSP images (dsp/*.img, *.sym) from IBM's own .DSP modules.
 # Needs Python 3, so run it on any modern PC, then copy the package (with
 # dsp/) to the ThinkPad. The modules go in ibm/dsp/ first (see README.md).

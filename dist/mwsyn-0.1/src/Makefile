@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 # ThinkPad 755 (Debian woody, gcc 2.95, kernel 2.2.20)
 CC = gcc
 CFLAGS = -O2

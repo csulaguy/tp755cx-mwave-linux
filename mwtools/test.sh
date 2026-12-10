@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 # Play a WAV through the Mwave DSP on the ThinkPad 755CX, no IBM manager.
 # Usage: ./test.sh [FILE.WAV]   (default: the Blue Danube snippet)
 # Boots the DSP OS, board init (INIX0430), MEIO codec power-up and switch

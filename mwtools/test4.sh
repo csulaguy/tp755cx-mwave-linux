@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 # Loudness ladder through AIC1 (aicplay). Note the first step you hear.
 cd /root/mw2/mwtools || exit 1
 ./mwprobe --on > /dev/null 2>&1

@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /*
  * mwmidi.c - OSS MIDI port for the Mwave DSP wavetable synth (Linux 2.2 module).
  *

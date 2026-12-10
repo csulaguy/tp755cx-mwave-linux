@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 # Debian woody (gcc 2.95, glibc 2.2, kernel 2.4, i386). Run the tools as root.
 CC = gcc
 CFLAGS = -O2 -Wall

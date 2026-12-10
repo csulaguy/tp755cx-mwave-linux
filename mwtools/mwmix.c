@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /* mwmix - show or set the /dev/mixer levels (any OSS mixer)
  *   mwmix                     list
  *   mwmix synth 0             set (0-100, both sides)

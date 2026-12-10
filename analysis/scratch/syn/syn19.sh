@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 # SAFE ORDER: load DSP (ch7 masked) -> cascade -> note on ... note off ->
 # DMA idle -> mwprobe --off -> mask ch7. Pitch sweep with a 220.5 Hz sine.
 cd /root/mw2/mwtools

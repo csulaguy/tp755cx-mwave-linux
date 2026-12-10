@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 """dsplist.py - list a .DSP module's code as raw 24-bit words, with
 relocations shown symbolically and publics as labels. A first step towards a
 Mwave disassembler: the opcode byte is bits 16-23.

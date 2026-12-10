@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 cd /root/mw2/mwtools
 P="./mwpeek 0x4e30"
 MONO=1 sh ./fmsetup.sh >/dev/null

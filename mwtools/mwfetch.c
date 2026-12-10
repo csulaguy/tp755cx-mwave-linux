@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /* mwfetch - is SYN22K fetching the right sample data? Plays one sample on voice 0 and
  * looks for the words in the DSP's DMA landing buffer (DBUF) inside the host copy.
  *   mwfetch SAMPLE [FILLER_KB]   (filler pushes the sample into a later DMA block) */

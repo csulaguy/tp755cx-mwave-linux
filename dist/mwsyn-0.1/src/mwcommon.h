@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /* mwcommon.h - shared by the Mwave tracker/players: MIDI file parsing, IBM's
  * sample-library index and our GM program -> sample map. Include once, before
  * an engine (syneng.h: DSP synth; softsyn.h: host mixer -> /dev/dsp).

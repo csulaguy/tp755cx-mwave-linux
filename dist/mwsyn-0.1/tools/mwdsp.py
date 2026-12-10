@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 """mwdsp.py - parse IBM Mwave .DSP modules (RIFF 'MSP ') into Python objects.
 
   python3 mwdsp.py FILE.DSP [...]      print a summary of each module

@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /*
  * mwhw.h - port-level access to the IBM Mwave DSP on the ThinkPad 755CE/CX
  *

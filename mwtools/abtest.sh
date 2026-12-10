@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 # A/B the oldmill lead (GM program 73, Flute) on different IBM samples:
 # 25 s each. Ctrl-C skips to the next.
 cd /root/mw2/mwtools || exit 1

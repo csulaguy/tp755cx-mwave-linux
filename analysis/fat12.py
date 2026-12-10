@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 import struct,sys,os
 def extract(img,out):
     d=open(img,'rb').read()

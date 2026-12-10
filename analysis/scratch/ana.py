@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 import numpy as np, sys
 def ana(fn, rate, label):
     a=np.fromfile(fn,dtype='<i2').astype(float)

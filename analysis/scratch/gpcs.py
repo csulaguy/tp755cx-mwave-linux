@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 import struct, sys, glob
 sys.path.insert(0,'/root/mwave/loader')
 from mwdsp import Module, subchunks

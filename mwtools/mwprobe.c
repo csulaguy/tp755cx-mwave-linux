@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /*
  * mwprobe - step 1: find the Mwave DSP and read its id.
  *

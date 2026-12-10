@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /*
  * mwcap - capture a GPC stream from the running DSP by following its
  * pointer: each time the pointer moves, read the block it just passed.

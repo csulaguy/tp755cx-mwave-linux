@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 # mwsynctl up|down [OWNER_PID] - bring IBM's SYN22K wavetable synth up or down on the Mwave DSP.
 # One owner at a time: "up" refuses while another live owner holds /var/run/mwsyn.owner.
 # SAFE ORDER (the wrong order can hard-hang the 755): load the DSP with DMA ch7

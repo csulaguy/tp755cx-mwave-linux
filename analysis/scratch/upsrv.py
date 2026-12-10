@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 import http.server, os, sys
 D=sys.argv[1]
 class H(http.server.BaseHTTPRequestHandler):

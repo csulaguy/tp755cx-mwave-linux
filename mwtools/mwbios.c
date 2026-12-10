@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /*
  * mwbios.c - call the ThinkPad's real-mode BIOS (INT 15h) from Linux/i386
  * using the vm86 system call, the same way LRMI/vbetool do on 2.4 kernels.

@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /*
  * mwdmat - host side of the Mwave bus-master DMA tests (needs the mwdma
  * module loaded; reads /proc/mwdma for the buffer's physical address).

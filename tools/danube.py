@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 """Synthesize the opening of the Blue Danube waltz (Strauss II, public
 domain) as a test WAV, the way IBM's drivers play a snippet at boot.
 Usage: danube.py OUT.WAV"""

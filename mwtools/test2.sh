@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 # Codec/speaker bring-up test: plays a tone and steps through the settings
 # IBM's MEIO task uses. Listen for which STEP makes the tone audible.
 cd /root/mw2/mwtools || exit 1

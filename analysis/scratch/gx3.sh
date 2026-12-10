@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 # A: FM linked, out ptr 2900, GPCSYNC linked, NO request: does the OS die from FM's runaway pointer?
 cd /root/mw2/mwtools
 P="./mwpeek 0x4e30"

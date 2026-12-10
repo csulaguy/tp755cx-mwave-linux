@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 # GPCSYNC experiment 2: link GPCSYNC on NRT1FTCB, FM out buffer at 0x2900, then the request
 cd /root/mw2/mwtools
 P="./mwpeek 0x4e30"

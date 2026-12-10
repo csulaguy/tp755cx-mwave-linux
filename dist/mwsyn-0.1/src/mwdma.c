@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /*
  * mwdma.c - Linux 2.2 module: a physically contiguous buffer below 16 MB for
  * the Mwave DSP's ISA bus-master DMA (SYN22K fetches samples by physical

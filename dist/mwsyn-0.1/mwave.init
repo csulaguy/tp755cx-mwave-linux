@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 # /etc/init.d/mwave - IBM Mwave DSP sound on the ThinkPad 755 (mwsyn package):
 # /dev/dsp, /dev/mixer, /dev/sequencer + /dev/midi00 on the DSP wavetable synth.
 # Safety: a marker file is kept while the DSP starts; if a boot finds it, the

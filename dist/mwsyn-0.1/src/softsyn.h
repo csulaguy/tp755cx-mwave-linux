@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /* softsyn.h - host-side wavetable synth with the same interface as syneng.h,
  * for mwtrk-oss: IBM's instrument samples are mixed on the CPU and written to
  * OSS /dev/dsp (any OSS device: mwdsp on the 755, or a real sound card).

@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /* mwsyn - play a MIDI file on IBM's DSP wavetable synth (SYN22K).
  * Run inside mwmidi (DSP loaded, DMA ch7 in cascade):
  *

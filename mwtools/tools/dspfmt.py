@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 import struct,sys,glob,collections
 def subchunks(b):
     p=0; out=[]

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 """mwlink.py - place and relocate Mwave .DSP modules, the way IBM's manager
 does at dspInit, and write a memory image for mwload (on the 755).
 

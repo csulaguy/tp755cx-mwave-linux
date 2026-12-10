@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 import struct,sys,subprocess,re
 def ne_info(fn):
     d=open(fn,'rb').read(); ne=struct.unpack_from('<I',d,0x3c)[0]

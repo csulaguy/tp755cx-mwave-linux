@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /* seqcheck: record the MIDI bytes arriving on /dev/mwmidiq (mwmidid stopped)
  * and compare them with a MIDI file: per-channel note and program events and
  * timing. Silent: nothing reaches the synth.

@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 # Install mwmidi (Mwave DSP wavetable MIDI player) on a ThinkPad 755 (Debian woody, 2.2.20).
 # Needs: gcc, kernel headers in /usr/src/kernel-headers-2.2.20, and IBM's files (README.md).
 set -e

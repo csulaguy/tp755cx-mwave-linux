@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /*
  * mwfm - play a MIDI file on IBM's OPL3 emulation (FMCALC3 + FM22OPL3)
  * running on the Mwave DSP, by writing OPL2 registers into FMCALC's

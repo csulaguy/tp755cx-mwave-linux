@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 # GPCSYNC experiment 1: FM_SYNTH_OUTPUT -> CDDAC VGPC, request as DOSXAPI 31:157C (13-word GPCASCB form)
 cd /root/mw2/mwtools
 P="./mwpeek 0x4e30"

@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 # Listen test: IBM's OPL3 emulation on the DSP, driven by our own MIDI player.
 # Plays a C major scale + chord, then BLUES1.MID and JAZZ1.MID (from IBM's MIDI32 demo).
 # Ctrl-C skips to the next piece.

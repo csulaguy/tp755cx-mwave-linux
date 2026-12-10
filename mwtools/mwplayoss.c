@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /* mwplayoss - play a WAV (PCM 8/16-bit, mono/stereo, any rate) through OSS /dev/dsp,
  * the way ordinary OSS programs do: SETFMT, CHANNELS, SPEED, write, SYNC.
  *   mwplayoss FILE.WAV [DEVICE]

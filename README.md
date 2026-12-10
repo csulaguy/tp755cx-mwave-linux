@@ -36,5 +36,9 @@ and a takedown contact: [`NOTICE.md`](NOTICE.md).
 
 ## License
 
-The project's own code and documentation: license to be decided. Until a
-`LICENSE` file is added, all rights reserved.
+This project's own code and documentation: Copyright (C) 2026 csulaguy,
+licensed under the GNU General Public License, version 2 (`LICENSE`), the
+same license as the Linux kernel its modules run in. Each source file
+carries an `SPDX-License-Identifier: GPL-2.0-only` line.
+
+The IBM material listed in `NOTICE.md` is **not** covered by this license.

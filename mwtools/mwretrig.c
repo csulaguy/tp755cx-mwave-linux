@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /* mwretrig - does re-starting a sounding voice switch to the new sample?
  * Dumps VCB 0x10..0x27 after: A started; B started over A (no stop); B started after a hard stop. */
 #include "syneng.h"

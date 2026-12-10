@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /*
  * mwdsp.c - OSS /dev/dsp and /dev/mixer for the IBM Mwave DSP (ThinkPad 755),
  * Linux 2.2 module. Playback only.

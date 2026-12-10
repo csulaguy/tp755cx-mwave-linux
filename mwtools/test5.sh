@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 # IBM's ThinkPad 755 MEIO setup (SBMEIO scripts) + both output paths.
 # Note which STEPs you hear and how loud.
 cd /root/mw2/mwtools || exit 1

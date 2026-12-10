@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 import numpy as np, struct, glob, re, sys
 def load(f):
     d=open(f,'rb').read(); p=12; inst=None

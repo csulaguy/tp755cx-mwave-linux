@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /*
  * mwplay - boot the Mwave DSP with our own loader and play a WAV file
  * (or a test tone) through the BIOS CDDAC task, without IBM's manager.

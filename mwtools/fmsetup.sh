@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 # Boot the DSP with the FM graph and leave it running (then use mwfm):
 #   FMCALC3 -> FM22OPL3 -> INT2244S (22.05 -> 44.1 kHz) -> CDDAC000
 # GPC buffers are hardware modulo rings: a pointer with bit 0 set wraps

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 """tn755.py - run shell commands on the ThinkPad 755CX over telnet.
 
   tn755.py [--host H] [--user root] [--timeout S] 'command' ['command' ...]

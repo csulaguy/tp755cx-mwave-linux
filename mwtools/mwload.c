@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /*
  * mwload - load a memory image (from loader/mwlink.py) into the Mwave DSP,
  * verify it, and optionally start the DSP and watch D-store words.

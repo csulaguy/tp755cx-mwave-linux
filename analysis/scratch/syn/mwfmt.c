@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /* mwfmt - what sample format does SYN22K expect? Plays a synthetic 16-bit sine
  * (one cycle = 64 words) and dumps SYN22K's output ring (SBUF). */
 #include <math.h>

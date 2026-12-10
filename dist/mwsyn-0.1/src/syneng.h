@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /* syneng.h - host side of IBM's DSP wavetable synth (SYN22K), shared by
  * mwsyn (command-line player) and mwtrk (tracker UI). Include once.
  *

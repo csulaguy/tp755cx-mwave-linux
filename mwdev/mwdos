@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 # mwdos: run IBM's Mwave Developers Toolkit (DOS) headless under DOSBox.
 #   mwdos DIR 'MWASM -g FOO.MWA' 'MWLINK -g FOO.CTL' ...
 # DIR is mounted as C:\SRC; each command's screen output is printed.

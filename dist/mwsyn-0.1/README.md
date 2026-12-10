@@ -51,6 +51,12 @@ A script that unpacks IBM's downloads for you is planned. Until then:
 `mwmidwin.exe` opens with `unzip`, and its `WAV.*` archive and the driver
 disks need an InstallShield 3 extractor and a floppy-image extractor.
 
+## License
+
+The package's own code: Copyright (C) 2026 csulaguy, GNU General Public
+License version 2 (`LICENSE`). The IBM files (DSP images, samples) are not
+covered by it; see the copyright notice above and `NOTICE.md`.
+
 ## Install
 
     sh install.sh          # as root, on the 755 (after "IBM files" above): builds,

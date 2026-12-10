@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /*
  * aicplay - stream audio to the AIC1 codec (the 755CX speaker path).
  *

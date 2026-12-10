@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 # AIC1 speaker test: loops a 64-sample waveform in the AIC1 codec buffer.
 cd /root/mw2/mwtools || exit 1
 B=0x4e30

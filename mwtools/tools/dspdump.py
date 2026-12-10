@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 """dspdump.py - decode IBM Mwave .DSP modules (RIFF 'MSP ' object files)."""
 import struct,sys,glob,os
 from dspfmt import top,subchunks

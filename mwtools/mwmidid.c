@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /* mwmidid - the user-space half of the OSS MIDI port (mwmidi.o): reads the MIDI
  * bytes that the OSS sequencer, /dev/music or a /dev/midi writer sends, and
  * plays them on IBM's DSP wavetable synth (SYN22K).

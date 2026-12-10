@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /* mwfrm - watch a DSP frame counter: frames per second and the longest stall.
  *   mwfrm WORDADDR [SECONDS]      (hex word address of a counter that ticks once a frame)
  */

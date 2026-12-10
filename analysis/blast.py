@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 # PKWARE DCL implode decompressor (port of zlib contrib/blast.c by Mark Adler)
 MAXBITS=13
 class _H:

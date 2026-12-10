@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 cd /root/mw2/mwtools
 P="./mwpeek 0x4e30"
 for V in 297f 29ff 28ff 2901 293f 2fff; do

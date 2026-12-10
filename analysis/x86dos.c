@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /* Minimal 8086/186 real-mode emulator + DOS shim.
    Runs a DOS .EXE and captures INT 21h AX=440Dh write-track calls into a raw disk image.
    usage: x86dos prog.exe out.img [keys] */

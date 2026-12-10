@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /* mwseqplay - play a MIDI file through the OSS sequencer, timed by the
  * the two ways OSS programs do it:
  *   default: /dev/sequencer, MIDI bytes to a MIDI port (playmidi -e, kmid's

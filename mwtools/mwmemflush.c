@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /* mwmemflush [MB] - touch most of RAM once and exit, so the page cache lets go of
  * low memory: run just before insmod mwdma, whose ISA DMA buffer has to come
  * from the first 16 MB. Default: total RAM minus 10 MB. */

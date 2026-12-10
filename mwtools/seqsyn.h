@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /* seqsyn.h - engine for mwtrk-seq: the tracker's notes go out as MIDI to an OSS
  * sequencer MIDI port (/dev/sequencer, SEQ_MIDIOUT, sent at once: the tracker
  * keeps the time). Default port: the Mwave synth (mwmidi.o + mwmidid, from

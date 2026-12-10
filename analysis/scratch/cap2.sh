@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 cd /root/mw2/mwtools
 F="./mwfm 0x4e30 /root/mw2/fm2.sym"
 P="./mwpeek 0x4e30"

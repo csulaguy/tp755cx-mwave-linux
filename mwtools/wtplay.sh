@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 csulaguy
 # Play MIDI files with IBM's wavetable samples: mwwt mixes them on the host
 # (22.05 kHz stereo) and pipes the result into mwplay, which streams it to
 # the Mwave DAC. Ctrl-C stops.

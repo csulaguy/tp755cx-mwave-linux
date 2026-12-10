@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2026 csulaguy */
 /*
  * mwcfg.h - the ThinkPad BIOS Mwave configuration block (INT 15h 5380/6000/1000)
  * and IBM's rules for turning it into DSP config registers 3, 4 and 0x10.
