@@ -269,3 +269,16 @@ samples fetched by DMA through DMARQST/SDMARQST) is not decoded yet.
   (IBM's PACKET|MAXPAK<<11) changed nothing. So SYN22K is built for 11 kHz samples:
   pitch 0 = 11025 Hz source, usable up to about +0x0a00 (7 semitones). Plan: resample
   IBM's 22 kHz WAVs to 11025 on the host (also halves buffer use).
+
+### mwsyn: MIDI on the DSP synth (2026-12-10)
+- `mwtools/mwsyn.c` plays a MIDI file on SYN22K: loads IBM's piano samples (11025 Hz, unrolled
+  loops, PFT per sample) into the mwdma buffer, links up to 16 VCBs (image `syn16`: reserve
+  VCB0:0x500, DBUF:0x800:0x80), TCB budget 0xAF + 0x174 per voice, writes VCBs per note.
+  `analysis/scratch/syn/syn20.sh FILE.MID [VOICES]` does load -> cascade -> mwsyn -> mask -> off.
+- cnt.mid: 898 notes, 31.9 s, 8 voices, ERRIDENT 0.
+- GLOBAL+0xA is not cleared by the DSP while voices run: don't poll it (usleep = 10 ms on 2.2).
+- **Two voices starting in the same DSP frame -> ERRIDENT 0100** (a start queues several DMA
+  requests: PFT entry + buffer fill). Space note-ons >= 3 ms (busy-wait). STRIDE = 3n|2<<11 had
+  no effect.
+- Not done: per-program samples (all melodic channels use piano), drums, envelopes/release,
+  pitch bend, pan.
