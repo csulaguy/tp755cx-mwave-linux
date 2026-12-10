@@ -152,16 +152,19 @@ static struct smp *zone[129][128];	/* [prog or 128 = drums][key] */
 
 static void build_map(void)
 {
-	int pg, k, i, miss = 0;
+	int pg, k, i, j, miss = 0;
+	struct smp **cand = malloc(nbank * sizeof *cand);
 	for (pg = 0; pg < 129; pg++) {
 		const char *list = pg < 128 ? gm[pg] : drumset;
+		int nc = 0;
+		for (i = 0; i < nbank; i++)
+			if (matches(bank[i].name, list)) cand[nc++] = &bank[i];
 		for (k = 0; k < 128; k++) {
 			struct smp *best = 0;
 			int bd = 999;
-			for (i = 0; i < nbank; i++) {
-				struct smp *s = &bank[i];
+			for (j = 0; j < nc; j++) {
+				struct smp *s = cand[j];
 				int d, w;
-				if (!matches(s->name, list)) continue;
 				if (pg == 128 && !strcmp(s->name, "MEDCRASH") && k != 55) continue;
 				w = s->hi - s->lo;
 				if (k >= s->lo && k <= s->hi) d = w;	/* inside: prefer narrow zones */
@@ -319,8 +322,7 @@ static void mix(long *out, int n)
 	for (j = 0; j < NVOICE; j++) {
 		struct voice *v = &vo[j];
 		struct smp *s = v->s;
-		long pos, inc, gl, gr, end;
-		unsigned frac;
+		long gl, gr, end;
 		short *d;
 		if (!v->on) continue;
 		if (v->rel) {
@@ -333,24 +335,38 @@ static void mix(long *out, int n)
 		}
 		gl = (((v->gl * v->env) >> 16) * v->senv) >> 16;
 		gr = (((v->gr * v->env) >> 16) * v->senv) >> 16;
-		pos = v->pos; frac = v->frac; inc = v->inc; d = s->d;
+		d = s->d;
 		end = s->le ? s->le : s->len;
-		for (i = 0; i < n; i++) {
-			long a, x;
-			if (pos >= end) {
-				if (!s->le) { v->on = 0; break; }
-				while (pos >= end) pos -= s->le - s->ls;
-				v->looped = 1;
+		/* position as one 16.16 word (samples are < 64k frames); run in
+		   stretches that end exactly where the loop/sample end is hit, so
+		   the inner loop has no end test */
+		{
+			unsigned long p = ((unsigned long)v->pos << 16) | v->frac, pinc = v->inc;
+			unsigned long pend = (unsigned long)end << 16;
+			long *ap = acc;
+			int left = n;
+			while (left > 0) {
+				int cnt;
+				if (p >= pend) {
+					if (!s->le) { v->on = 0; break; }
+					while (p >= pend) p -= (unsigned long)(s->le - s->ls) << 16;
+					v->looped = 1;
+				}
+				cnt = (pend - p + pinc - 1) / pinc;
+				if (cnt > left) cnt = left;
+				left -= cnt;
+				do {
+					short *q = d + (p >> 16);
+					long a = q[0];
+					long x = a + (((q[1] - a) * (long)((p & 0xffff) >> 1)) >> 15);
+					ap[0] += (x * gl) >> 4;
+					ap[1] += (x * gr) >> 4;
+					ap += 2;
+					p += pinc;
+				} while (--cnt);
 			}
-			a = d[pos];
-			x = a + (((d[pos + 1] - a) * (long)(frac >> 2)) >> 14);
-			acc[2 * i] += (x * gl) >> 4;
-			acc[2 * i + 1] += (x * gr) >> 4;
-			frac += inc & 0xffff;
-			pos += (inc >> 16) + (frac >> 16);
-			frac &= 0xffff;
+			v->pos = p >> 16; v->frac = p & 0xffff;
 		}
-		v->pos = pos; v->frac = frac;
 	}
 	for (i = 0; i < 2 * n; i++) out[i] = (acc[i] * mg) >> 16;
 }
@@ -359,6 +375,7 @@ static void mix(long *out, int n)
 static short *wt;		/* stereo frames at RATE */
 static long wtlen, wtpos;
 static double wtgain = 1.0;
+static long wtg = 256;
 
 static int load_track(const char *fn)
 {
@@ -420,8 +437,8 @@ static void add_track(long *buf, int n)
 {
 	int i;
 	for (i = 0; i < n && wtpos < wtlen; i++, wtpos++) {
-		buf[2 * i] += (long)(wt[2 * wtpos] * wtgain);
-		buf[2 * i + 1] += (long)(wt[2 * wtpos + 1] * wtgain);
+		buf[2 * i] += (wt[2 * wtpos] * wtg) >> 8;
+		buf[2 * i + 1] += (wt[2 * wtpos + 1] * wtg) >> 8;
 	}
 }
 
@@ -642,6 +659,7 @@ int main(int argc, char **argv)
 	relk = (long)(65536.0 * exp(-(double)BLOCK / (0.12 * RATE)));
 	fastk = (long)(65536.0 * exp(-(double)BLOCK / (0.01 * RATE)));
 	mg = (long)(mastergain * 256);
+	wtg = (long)(wtgain * 256);
 	load_bank(dir);
 	if (!nbank) return 1;
 	build_map();
