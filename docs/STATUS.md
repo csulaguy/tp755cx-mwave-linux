@@ -388,3 +388,16 @@ User verdict on the result: "sounds a FUCKTON better".
 - OPEN: the user reports the sequencer path (mwmidid's GM bank) sounding bad even after the
   program fix. Not reproduced by measurement yet; next: a silent capture of the synth output
   (pre-gain) to compare mwtrk and mwtrk-seq on the same song.
+
+### Mwave Developers Toolkit (MDK) for Windows, found 2026-12-10
+Source: ardent-tool.com/sound/Brads_MWAVE/MwavDevKit/Windows/ (mdkwin_1..3.zip, mdkw95.zip),
+saved in ibm/mdk/ with the CMU paper (mwos.pdf: EDF frame managers, per-task cycle budgets,
+8000/9600/1378 Hz interrupt sources, DMA at most 1 cycle in 4). The disks hold InstallShield 3
+.Z archives; tools/is3x.py unpacks them (own PKWARE DCL decoder): `python3 tools/is3x.py OUT *.Z`.
+All unpack except bin/MEIO.DLL (spans disks). Contents:
+- bin: MWASM/MWAS1/MWAS2 (assembler, DOS4GW), MWC/MWCBE/MWCPF (DSP C compiler), MWLINK,
+  MWLIB, MWXREF, MWDEBUG (Win 3.1/95 debugger; needs Mwave Manager), MWINTERL.
+- include: GPC/VGPC/DMA/ITCB/IPC/MWOS .MWH macro headers, MAXCYCLE.MWH, C headers, MWCDSP.H.
+- tw*/: 44 example tasks in source (.MWA), 8 with assembler listings (.LST) giving address,
+  24-bit opcode, decoded fields, cycle count and source per line: a reference for decoding
+  IBM's DSP code. query/MWQUERY.DOC, dbgdemo C examples, lib (DSP C runtime).
