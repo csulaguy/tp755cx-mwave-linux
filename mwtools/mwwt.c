@@ -309,7 +309,9 @@ static void all_off(int c, int hard)
 /* per-block release factors (16.16): normal ~0.12 s, fast ~10 ms */
 static long relk, fastk;
 
-static void mix(short *out, int n)
+static long mg;		/* master gain, mastergain * 256 */
+
+static void mix(long *out, int n)
 {
 	static long acc[2 * BLOCK];
 	int i, j;
@@ -350,12 +352,7 @@ static void mix(short *out, int n)
 		}
 		v->pos = pos; v->frac = frac;
 	}
-	for (i = 0; i < 2 * n; i++) {
-		long x = (long)(acc[i] * mastergain) >> 8;
-		if (x > 32767) x = 32767;
-		if (x < -32768) x = -32768;
-		out[i] = (short)x;
-	}
+	for (i = 0; i < 2 * n; i++) out[i] = (acc[i] * mg) >> 16;
 }
 
 /* ---------------- WAV track mixed alongside the MIDI (-w) ---------------- */
@@ -419,15 +416,42 @@ static int load_track(const char *fn)
 	return 0;
 }
 
-static void add_track(short *buf, int n)
+static void add_track(long *buf, int n)
 {
 	int i;
 	for (i = 0; i < n && wtpos < wtlen; i++, wtpos++) {
-		long l = buf[2 * i] + (long)(wt[2 * wtpos] * wtgain);
-		long r = buf[2 * i + 1] + (long)(wt[2 * wtpos + 1] * wtgain);
-		buf[2 * i] = l > 32767 ? 32767 : l < -32768 ? -32768 : l;
-		buf[2 * i + 1] = r > 32767 ? 32767 : r < -32768 ? -32768 : r;
+		buf[2 * i] += (long)(wt[2 * wtpos] * wtgain);
+		buf[2 * i + 1] += (long)(wt[2 * wtpos + 1] * wtgain);
 	}
+}
+
+/* Limiter: instead of hard clipping, pull the gain down to fit the block's
+ * peak (ramped across the block), then let it recover over ~0.4 s. */
+static long lg = 65536;
+static int limited;
+
+static void limit(long *buf, short *out, int n)
+{
+	long peak = 0, target = lg, g, step;
+	int i;
+	for (i = 0; i < 2 * n; i++) {
+		long x = buf[i] < 0 ? -buf[i] : buf[i];
+		if (x > peak) peak = x;
+	}
+	if (peak > 0 && ((peak >> 4) * (lg >> 4)) >> 8 > 32000) {
+		target = (long)(32000.0 * 65536.0 / peak);
+		limited++;
+	} else
+		target = lg + ((65536 - lg) >> 7);
+	if (target > 65536) target = 65536;
+	if (target < lg) lg = target;	/* attack at once, recover gradually */
+	g = lg; step = (target - lg) / n;
+	for (i = 0; i < n; i++, g += step) {
+		long l = (buf[2 * i] >> 4) * (g >> 4) >> 8, r = (buf[2 * i + 1] >> 4) * (g >> 4) >> 8;
+		out[2 * i] = l > 32767 ? 32767 : l < -32768 ? -32768 : l;
+		out[2 * i + 1] = r > 32767 ? 32767 : r < -32768 ? -32768 : r;
+	}
+	lg = target;
 }
 
 /* ---------------- output ---------------- */
@@ -451,12 +475,14 @@ static void write_header(unsigned long datalen)
 
 static void render(long frames)
 {
+	long sum[2 * BLOCK];
 	short buf[2 * BLOCK];
 	unsigned char b[4 * BLOCK];
 	while (frames > 0 && !stop) {
 		int n = frames > BLOCK ? BLOCK : frames, i;
-		mix(buf, n);
-		if (wt) add_track(buf, n);
+		mix(sum, n);
+		if (wt) add_track(sum, n);
+		limit(sum, buf, n);
 		for (i = 0; i < 2 * n; i++) put16(b + 2 * i, (unsigned short)buf[i]);
 		if (fwrite(b, 4, n, out) != (size_t)n) { stop = 1; return; }
 		frames -= n;
@@ -615,6 +641,7 @@ int main(int argc, char **argv)
 	}
 	relk = (long)(65536.0 * exp(-(double)BLOCK / (0.12 * RATE)));
 	fastk = (long)(65536.0 * exp(-(double)BLOCK / (0.01 * RATE)));
+	mg = (long)(mastergain * 256);
 	load_bank(dir);
 	if (!nbank) return 1;
 	build_map();
@@ -635,6 +662,6 @@ int main(int argc, char **argv)
 		fclose(out);
 	} else
 		fflush(out);
-	fprintf(stderr, "%.1f s rendered\n", frames_out / (double)RATE);
+	fprintf(stderr, "%.1f s rendered, limiter active in %d of %ld blocks\n", frames_out / (double)RATE, limited, frames_out / BLOCK);
 	return 0;
 }
