@@ -23,6 +23,7 @@
  * changed" flag.
  */
 #include "mwcommon.h"
+#include <sys/stat.h>
 #include <sys/io.h>
 #include <sys/mman.h>
 #include "mwhw.h"
@@ -122,6 +123,13 @@ static long gcdl(long a, long b) { while (b) { long t = a % b; a = b; b = t; } r
    octaves (2^shift fewer samples). Loops stay exactly in tune: a short loop
    of L source samples is repeated K times so that the decimated loop is a
    whole, even number of samples (a word holds two). Returns bank index or -1. */
+/* converted samples are cached on disk: converting all of a GM bank takes
+   ~36 s on a P75, reading it back about 1 s */
+#ifndef SYN_CDIR
+#define SYN_CDIR "/var/cache/mwsyn"
+#endif
+#define SMAGIC 0x31534d57L	/* "WMS1" */
+static int syn_nocache;
 static int load_wav(int src, int shift, int pg)
 {
 	char fn[512];
@@ -134,13 +142,26 @@ static int load_wav(int src, int shift, int pg)
 	double scale;
 	struct smp s;
 	unsigned short *o;
+	memset(&s, 0, sizeof s);
+	s.root = idx[src].root; s.fine = idx[src].fine;
+	sprintf(fn, "%s/%s.%d", SYN_CDIR, idx[src].name, shift);
+	if (!syn_nocache && (f = fopen(fn, "rb"))) {
+		long h[5];
+		if (fread(h, sizeof h, 1, f) == 1 && h[0] == SMAGIC) {
+			olen = h[1]; S = h[2]; looped = (int)h[3]; s.gadj = (int)h[4];
+			nent_max = olen / 2048 + 4;
+			if (npft % 2048 + 3 * nent_max > 2048) npft = (npft / 2048 + 1) * 2048;
+			if (ndata + olen + 16 > size / 2 || npft + 3 * nent_max > PFTW || nbank >= MAXBANK) { fclose(f); return -1; }
+			o = (unsigned short *)(buf + ndata);
+			if (fread(o, 2, olen, f) == (size_t)olen) { fclose(f); goto have; }
+		}
+		fclose(f);
+	}
 	sprintf(fn, "%s/%s.WAV", sdir, idx[src].name);
 	if (!(f = fopen(fn, "rb"))) { sprintf(fn, "%s/%s.wav", sdir, idx[src].name); f = fopen(fn, "rb"); }
 	if (!f) return -1;
 	n = fread(w, 1, sizeof w, f); fclose(f);
 	if (n < 12 || memcmp(w, "RIFF", 4)) return -1;
-	memset(&s, 0, sizeof s);
-	s.root = idx[src].root; s.fine = idx[src].fine;
 	for (p = w + 12; p + 8 <= w + n; p = c + le32(p + 4) + (le32(p + 4) & 1)) {
 		unsigned long cl = le32(p + 4);
 		c = p + 8;
@@ -200,6 +221,20 @@ static int load_wav(int src, int shift, int pg)
 	}
 	free(y);
 	s.gadj = (int)floor(4096 * log(32767.0 / 127 * scale) / log(2.0) + 0.5);	/* level units to undo the boost */
+	if (!syn_nocache) {
+		static int mk;
+		char tmp[520];
+		long h[5];
+		if (!mk++) mkdir(SYN_CDIR, 0755);
+		sprintf(fn, "%s/%s.%d", SYN_CDIR, idx[src].name, shift);
+		sprintf(tmp, "%s.new", fn);
+		h[0] = SMAGIC; h[1] = olen; h[2] = S; h[3] = looped; h[4] = s.gadj;
+		if ((f = fopen(tmp, "wb"))) {
+			int ok = fwrite(h, sizeof h, 1, f) == 1 && fwrite(o, 2, olen, f) == (size_t)olen;
+			if (fclose(f) || !ok || rename(tmp, fn)) unlink(tmp);
+		}
+	}
+have:
 	s.pft = phys_at(2 * npft);
 	s.loopent = pft_add(0, S / 2);
 	s.loopn = pft_add(S / 2, olen);

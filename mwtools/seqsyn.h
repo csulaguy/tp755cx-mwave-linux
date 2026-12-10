@@ -125,7 +125,19 @@ static void syn_event(const struct mev *e)
 	}
 }
 
-static void syn_plan_song(const struct song *sg) { (void)sg; syn_all_off(); syn_reset_chans(); syn_flush(); }
+/* tell mwmidid the song's notes so it loads exactly those samples (a few
+   seconds the first time a sample is used, then about one); other ports
+   ignore the SysEx */
+static void syn_plan_song(const struct song *sg)
+{
+	static unsigned char m[8192];
+	int n, i, id = (int)((getpid() + (long)now()) & 127);
+	syn_all_off(); syn_reset_chans();
+	n = mw_preload_msg(sg, m, sizeof m, id);
+	for (i = 0; i < n; i++) SEQ_MIDIOUT(mport, m[i]);
+	syn_flush();
+	if (strstr(port_name, "Mwave")) mw_preload_wait(id, 90);
+}
 static const char *syn_prog_sample(int pg) { (void)pg; return port_name[0] ? port_name : 0; }
 
 static int syn_init(const char *symf, const char *dir)

@@ -404,3 +404,20 @@ All unpack except bin/MEIO.DLL (spans disks). Contents:
 - Toolkit runs: mwdev/mwdos drives it in headless DOSBox. Needs MWAVETK, MWINCLUDE (assembler
   includes) and MWLIBS (linker); MWC needs `-S <include dir>`. RAMPGEN rebuilds to the shipped
   module (only the build date differs); C compiler verified on dbgdemo/SQWV.C.
+
+### Sequencer path fixed: sample choice, not transport (2026-12-10)
+- mwtools/seqcheck: records /dev/mwmidiq (daemon stopped) and compares with the MIDI file.
+  mwtrk-seq delivers every note/program/controller, timing rms 4 ms. mwseqplay (kernel-timed
+  SEQ_WAIT_TIME queue) was 100 ms late on average, up to 470 ms: it now times events itself.
+- The bad sound was mwmidid's fixed GM set: only 47-81% of notes got the sample mwtrk would
+  use; the rest were stretched from another sample up to 3 octaves. Fix: song preload SysEx
+  (F0 7D 'M' 'W' 01 id {pg_hi pg_lo key count}... F7, mwcommon.h). mwtrk-seq and mwseqplay send
+  it; mwmidid loads the song's exact samples first, GM set in the rest, and writes the id to
+  /var/run/mwmidid.ready. Simulated: 100% exact on intfam/bas/cnt/oldmill.
+- Converted samples cached per (sample, octave shift) in /var/cache/mwsyn (bit-identical).
+  Real cost was zone_pick (name-list matching, 45000 calls per load): per-program lists made
+  it 100x faster. On the 755: GM build 5.5 s (was 36 s), song preload ~2 s.
+- mwmix: OSS mixer CLI. Package: ibm/dsp + ibm/samples layout, tools/mkimages.sh (mwlink.py)
+  rebuilds dsp/ from IBM's modules: syni.img, all .sym identical; play.img differs (shipped
+  copy predates the class-4 relocation fix) - rebuilt one needs a test with --pcm-only.
+- Beta TODO noted: mwpcmctl hardcodes DSP base 0x4e30 (this unit's BIOS config).

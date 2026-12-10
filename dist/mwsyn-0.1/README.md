@@ -1,12 +1,52 @@
 # mwsyn 0.1: sound on the IBM Mwave DSP, ThinkPad 755CX/CE, Linux 2.2 (Debian woody)
 
-Contains IBM DSP code (`dsp/*.img`) and works from IBM's instrument samples:
-private use only.
+Uses IBM's DSP code and instrument samples, which you supply (see
+"IBM files" below).
+
+## IBM files: what goes where
+
+Two sets of IBM files are needed, and neither is part of this package. Both
+come from IBM's Mwave 2.24 drivers for Windows 3.1, which archive sites still
+carry:
+
+| IBM download | What's in it |
+|---|---|
+| `mww224-1.exe`, `mww224-2.exe`, `mww224-3.exe` | Mwave 2.24 driver disks (self-extracting floppy images). They hold the DSP modules (`*.DSP`). |
+| `mwmidwin.exe` | the wavetable sample set: 569 WAVs (a PKZIP self-extractor holding an InstallShield 3 archive, `WAV.1` to `WAV.5`) |
+
+Put them in the package like this **before** running `sh install.sh`:
+
+    mwsyn-0.1/
+      ibm/dsp/        the six DSP modules, from the driver disks:
+                        MWOS2780.DSP  INIX0430.DSP  MWBI0401.DSP   (MANAGER\CARD)
+                        MEIO0430.DSP                               (MANAGER\CARD_DSP)
+                        INT2244S.DSP                               (MANAGER\DSP)
+                        SYN22K.DSP                                 (MIDI32\DIR)
+      ibm/samples/    all 569 *.WAV files from mwmidwin.exe (ACCORD46.WAV ... )
+
+Then:
+
+1. **Build the DSP images** on any PC with Python 3 (woody doesn't have it):
+   `sh tools/mkimages.sh`. This links IBM's modules into `dsp/play.img`,
+   `dsp/syni.img` and the symbol maps, the same way IBM's driver lays them
+   out in DSP memory. Copy the whole package to the ThinkPad afterwards.
+2. **On the ThinkPad, as root:** `sh install.sh`. It builds the programs and
+   kernel modules, copies the samples to `/opt/mwave/samples`, and installs
+   everything (paths under "Files" below). It stops if `dsp/` is incomplete
+   and warns if samples are missing.
+
+You can also copy the WAVs straight to `/opt/mwave/samples` yourself; then
+`ibm/samples/` can stay empty.
+
+A script that unpacks IBM's downloads for you is planned. Until then:
+`mwmidwin.exe` opens with `unzip`, and its `WAV.*` archive and the driver
+disks need an InstallShield 3 extractor and a floppy-image extractor.
 
 ## Install
 
-    sh install.sh          # as root, on the 755: builds, installs to /opt/mwave/syn,
-                           # /usr/local/bin, /usr/local/sbin, /etc/init.d/mwave
+    sh install.sh          # as root, on the 755 (after "IBM files" above): builds,
+                           # installs to /opt/mwave/syn, /usr/local/bin,
+                           # /usr/local/sbin, /etc/init.d/mwave
 
 ## Two ways to run the DSP
 
@@ -22,11 +62,17 @@ DAC task (CDDAC000) adds them together, so everything below can play at once:
 | `/dev/music` | the same port listed as a synth | |
 | `/dev/midi00` | raw MIDI bytes | |
 
-The synth half of the MIDI port is the `mwmidid` daemon. It keeps a full
-General MIDI set in RAM (2 MB, 312 samples), so a program can pick any
-instrument at any time. The set is built once (about 36 s on a P75, with a
-progress bar) and cached in `/var/cache/mwmidid.bank`. After that a start
-loads it in about 1.5 s, even if the buffer lands at other physical
+The synth half of the MIDI port is the `mwmidid` daemon. It keeps a General
+MIDI set in RAM (2 MB, 312 samples), so any program can pick any instrument
+at any time. With only one or two samples per instrument, some notes get
+stretched far from their sample and sound off. So `mwtrk-seq` and `mwseqplay`
+first send a preload (a SysEx message, see `src/mwcommon.h`) listing the
+song's notes, and the daemon loads exactly those samples. That takes about 2 s
+before the song starts. Other MIDI programs get the general set.
+
+The first start converts IBM's WAVs (with a progress bar on the console)
+and caches them in `/var/cache/mwsyn/` and `/var/cache/mwmidid.bank`. After
+that a start takes about 1.5 s, even if the buffer lands at other physical
 addresses. Its log is `/var/log/mwmidid.log`.
 
     mwpcmctl up | down | status
@@ -43,6 +89,7 @@ DSP up and down themselves and load only the samples the song uses.
     mwmidi FILE.MID [VOICES] [VOLUME%]                                # plain player, DSP synth
     mwseqplay [-l] [-m] [-d PORT] FILE.MID                            # MIDI file through /dev/sequencer (-m: /dev/music)
     mwplayoss FILE.WAV | --tone HZ SECONDS RATE BITS CHANNELS         # WAV through /dev/dsp
+    mwmix [CONTROL [LEVEL | LEFT:RIGHT]]                              # show/set /dev/mixer (vol, pcm, synth)
 
 Tracker keys: F1 help, F2 open, F10 menus, Space play/pause, Q quit. Mouse:
 PuTTY/xterm mouse reporting, or the TrackPoint on the console through
@@ -81,4 +128,5 @@ synth back on the next MIDI byte.
 |---|---|
 | `/opt/mwave/syn/` | binaries, modules (`mwdma.o`, `mwdsp.o`, `mwmidi.o`), DSP images (`syni.img`, `play.img`) and symbol maps (`syni.sym`, `syna.sym`, `play.sym`) |
 | `/opt/mwave/samples/` | IBM's instrument WAVs (from mwmidwin.exe) |
+| `/var/cache/mwsyn/`, `/var/cache/mwmidid.bank` | converted samples and the daemon's set; safe to delete (rebuilt on the next start) |
 | `mwdma.o kb=2048` | sample buffer below 16 MB. `mwmemflush` runs first to push the page cache out of low memory. |

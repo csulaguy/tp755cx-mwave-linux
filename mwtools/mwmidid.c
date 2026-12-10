@@ -132,6 +132,60 @@ static int cache_load(void)
 	return 0;
 }
 
+/* the general-purpose set: first every program's middle-C sample, then a high
+   one (a decimated copy, small) so the whole range is reachable in tune:
+   SYN22K pitches down 3 octaves but up only 7 semitones; then every drum;
+   then the rest, nearest the middle first */
+static void gm_needs(void)
+{
+	int pg, k;
+	memset(syn_need, 0, sizeof syn_need);
+	for (pg = 0; pg < 128; pg++)
+		for (k = 21; k <= 108; k++) {
+			int w = 200 - 4 * (k > 62 ? k - 62 : 62 - k);
+			syn_need[pg][k] = w > 1 ? w : 1;
+		}
+	for (pg = 0; pg < 128; pg++) { syn_need[pg][60] = 1000000; syn_need[pg][96] = 900000; }
+	for (k = 27; k <= 87; k++) syn_need[128][k] = 950000;
+}
+
+static int acquire(void);
+static void ready(int id)
+{
+	FILE *f = fopen(MW_READY ".new", "w");
+	if (!f) return;
+	fprintf(f, "%d\n", id);
+	if (fclose(f) == 0) rename(MW_READY ".new", MW_READY);
+}
+
+/* a player's song preload (see mwcommon.h): its exact samples first, the
+   general set after them in what room is left */
+static void preload(const unsigned char *p, int n)
+{
+	int i, missing = 0, pairs = 0, id;
+	double t = now();
+	if (n < 6 || p[0] != 0x7d || p[1] != 'M' || p[2] != 'W' || p[3] != 1) return;
+	id = p[4];
+	if (!owned && acquire()) { ready(id); return; }
+	for (i = 5; i + 3 < n; i += 4) {
+		int pg = p[i] << 7 | p[i + 1];
+		if (pg <= 128 && zbank[pg][p[i + 2] & 127] < 0) missing++;
+		pairs++;
+	}
+	if (missing) {
+		gm_needs();
+		for (i = 5; i + 3 < n; i += 4) {
+			int pg = p[i] << 7 | p[i + 1];
+			if (pg <= 128) syn_need[pg][p[i + 2] & 127] = 2000000L + p[i + 3];
+		}
+		syn_all_off();
+		syn_load_needed();
+		loaded = 2;	/* not the general set: don't save it as that */
+		logm("song preload: %d notes (%d not loaded), bank now %d samples, %.1f s", pairs, missing, nbank, now() - t);
+	}
+	ready(id);
+}
+
 /* boot-time progress on the console (mwmidid -p, before it detaches) */
 static FILE *prog;
 static void show_progress(int done, int total)
@@ -146,7 +200,6 @@ static void show_progress(int done, int total)
 
 static void load_gm_bank(void)
 {
-	int pg, k;
 	double t = now();
 	syn_all_off();
 	if (!cache_load()) {
@@ -155,17 +208,7 @@ static void load_gm_bank(void)
 		logm("GM bank from cache: %d samples, %lu KB, %.1f s", nbank, ndata * 2 / 1024, now() - t);
 		return;
 	}
-	memset(syn_need, 0, sizeof syn_need);
-	for (pg = 0; pg < 128; pg++)
-		for (k = 21; k <= 108; k++) {
-			int w = 200 - 4 * (k > 62 ? k - 62 : 62 - k);
-			syn_need[pg][k] = w > 1 ? w : 1;
-		}
-	/* first every program's middle-C sample, then a high one (a decimated
-	   copy, small) so the whole range is reachable in tune: SYN22K pitches
-	   down 3 octaves but up only 7 semitones; then every drum */
-	for (pg = 0; pg < 128; pg++) { syn_need[pg][60] = 1000000; syn_need[pg][96] = 900000; }
-	for (k = 27; k <= 87; k++) syn_need[128][k] = 950000;
+	gm_needs();
 	syn_all_off();
 	if (prog) fprintf(prog, "  building the General MIDI bank (first start; cached afterwards)\n");
 	syn_progress = show_progress;
@@ -225,6 +268,8 @@ static int sounding(void)
 /* ---- MIDI byte stream -> events ---- */
 static unsigned char run, d[2];
 static int nd, need, sysex;
+static unsigned char sx[4096];
+static int nsx;
 
 static void midi_byte(unsigned char c)
 {
@@ -233,8 +278,9 @@ static void midi_byte(unsigned char c)
 		if (c == 0xff) { syn_all_off(); syn_reset_chans(); }
 		return;
 	}
-	if (c == 0xf0) { sysex = 1; return; }
-	if (c == 0xf7) { sysex = 0; return; }
+	if (c == 0xf0) { sysex = 1; nsx = 0; return; }
+	if (c == 0xf7) { if (sysex) preload(sx, nsx); sysex = 0; return; }
+	if (sysex && !(c & 0x80)) { if (nsx < (int)sizeof sx) sx[nsx++] = c; return; }
 	if (c & 0x80) {
 		sysex = 0;
 		if (c >= 0xf0) { run = 0; return; }	/* system common: ignored */

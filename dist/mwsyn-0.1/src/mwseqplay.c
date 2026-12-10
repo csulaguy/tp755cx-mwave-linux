@@ -1,5 +1,5 @@
 /* mwseqplay - play a MIDI file through the OSS sequencer, timed by the
- * kernel's sequencer timer, the two ways OSS programs do it:
+ * the two ways OSS programs do it:
  *   default: /dev/sequencer, MIDI bytes to a MIDI port (playmidi -e, kmid's
  *            external MIDI);
  *   -m:      /dev/music, note events to a synth device (a MIDI port shows
@@ -23,6 +23,8 @@ int main(int argc, char **argv)
 	struct song s;
 	int i, n, nm = 0, list = 0, tick_hz = 100;
 	long e;
+	double t0;
+	char name[64] = "";
 	const char *fn = 0, *want = "Mwave";
 	for (i = 1; i < argc; i++) {
 		if (!strcmp(argv[i], "-l")) list = 1;
@@ -48,7 +50,7 @@ int main(int argc, char **argv)
 		mi.device = i;
 		if (ioctl(seqfd, SNDCTL_MIDI_INFO, &mi) < 0) continue;
 		if (list) printf("midi %d: %s\n", i, mi.name);
-		if (!music && sdev < 0 && (strstr(mi.name, want) || (isdigit((unsigned char)want[0]) && atoi(want) == i))) sdev = i;
+		if (!music && sdev < 0 && (strstr(mi.name, want) || (isdigit((unsigned char)want[0]) && atoi(want) == i))) { sdev = i; strncpy(name, mi.name, sizeof name - 1); }
 	}
 	if (list && !fn) return 0;
 	if (!fn) { fprintf(stderr, "usage: mwseqplay [-l] [-d SYNTH] FILE.MID\n"); return 2; }
@@ -56,13 +58,23 @@ int main(int argc, char **argv)
 	if (song_load(&s, fn)) { fprintf(stderr, "%s: %s\n", fn, syn_err); return 1; }
 	ioctl(seqfd, SNDCTL_SEQ_CTRLRATE, &tick_hz);	/* query: ticks per second */
 	if (tick_hz <= 0) tick_hz = 100;
-	fprintf(stderr, "%s: %ld events to %s %d, %d Hz timer\n", s.name, s.nev, music ? "synth" : "MIDI port", sdev, tick_hz);
+	fprintf(stderr, "%s: %ld events to %s %d\n", s.name, s.nev, music ? "synth" : "MIDI port", sdev);
 	ioctl(seqfd, SNDCTL_SEQ_RESET, 0);
-	SEQ_START_TIMER();
+	if (!music && strstr(name, "Mwave")) {	/* load the song's own samples first (see mwcommon.h) */
+		static unsigned char pm[8192];
+		int id = (int)((getpid() + (long)now()) & 127), np = mw_preload_msg(&s, pm, sizeof pm, id);
+		for (i = 0; i < np; i++) SEQ_MIDIOUT(sdev, pm[i]);
+		SEQ_DUMPBUF();
+		if (mw_preload_wait(id, 90)) fprintf(stderr, "(no preload answer from mwmidid; playing anyway)\n");
+	}
+	/* Each event is sent when it is due, by our own clock: on this kernel the
+	   sequencer's timed queue delivered MIDI bytes up to 0.5 s late. */
+	t0 = now();
 	for (e = 0; e < s.nev; e++) {
 		struct mev *m = &s.ev[e];
 		int c = m->st & 15;
-		SEQ_WAIT_TIME((unsigned)(m->t * tick_hz + 0.5));
+		double d = t0 + m->t - now();
+		if (d > 0.002) { SEQ_DUMPBUF(); usleep((unsigned long)(d * 1e6)); }
 		if (m->st == 0xff) continue;
 		if (!music) {	/* raw MIDI bytes to the port */
 			SEQ_MIDIOUT(sdev, m->st);
@@ -80,9 +92,9 @@ int main(int argc, char **argv)
 		case 0xe0: SEQ_BENDER(sdev, c, (m->a | m->b << 7)); break;
 		}
 	}
-	SEQ_WAIT_TIME((unsigned)((s.len + 1) * tick_hz));
 	SEQ_DUMPBUF();
-	ioctl(seqfd, SNDCTL_SEQ_SYNC, 0);	/* until the queue has played */
+	ioctl(seqfd, SNDCTL_SEQ_SYNC, 0);
+	usleep(500000);
 	close(seqfd);
 	return 0;
 }

@@ -29,12 +29,16 @@ static struct sidx idx[1024];
 static int nidx;
 static char sdir[256];
 
+static short *zl[129];		/* per program: its samples (zone_pick) */
+static int nzl[129];
 static void index_dir(const char *dir)
 {
 	DIR *dd = opendir(dir);
 	struct dirent *e;
+	int z;
 	strncpy(sdir, dir, sizeof sdir - 1);
 	nidx = 0;
+	for (z = 0; z < 129; z++) { free(zl[z]); zl[z] = 0; nzl[z] = 0; }
 	if (!dd) return;
 	while ((e = readdir(dd)) && nidx < 1024) {
 		int l = strlen(e->d_name), i;
@@ -107,14 +111,23 @@ static int set_match(const char *name, const char *list)
 }
 
 /* best library sample for program pg (128 = drums) and key, as mwwt chooses */
+/* the samples of each program's set, found once: matching names is slow
+   on a P75 and a bank load asks ~45000 times */
+static void zone_list(int pg)
+{
+	const char *list = pg < 128 ? gm_set[pg] : drum_set;
+	int i;
+	if (!(zl[pg] = malloc((nidx + 1) * sizeof *zl[pg]))) return;
+	for (i = 0; i < nidx; i++) if (set_match(idx[i].name, list)) zl[pg][nzl[pg]++] = (short)i;
+}
 static int zone_pick(int pg, int k)
 {
-	int i, best = -1, bd = 9999;
-	const char *list = pg < 128 ? gm_set[pg] : drum_set;
-	for (i = 0; i < nidx; i++) {
+	int j, best = -1, bd = 9999;
+	if (!zl[pg]) { zone_list(pg); if (!zl[pg]) return -1; }
+	for (j = 0; j < nzl[pg]; j++) {
+		int i = zl[pg][j];
 		struct sidx *x = &idx[i];
 		int d;
-		if (!set_match(x->name, list)) continue;
 		if (pg == 128 && !strcmp(x->name, "MEDCRASH") && k != 55) continue;
 		if (k >= x->lo && k <= x->hi) d = x->hi - x->lo;	/* inside: prefer narrow zones */
 		else if (pg == 128) continue;
@@ -252,6 +265,44 @@ static void song_needs(const struct song *sg)
 			if (k >= 0 && k < 128) syn_need[c == 9 ? 128 : prog[c]][k]++;
 		}
 	}
+}
+
+/* Preload: a player that knows the song tells mwmidid which (program, key)
+ * pairs it will play, so the daemon loads exactly those samples first instead
+ * of stretching its general-purpose set. One SysEx message (non-commercial ID):
+ *   F0 7D 'M' 'W' 01 id { prog_hi prog_lo key count } ... F7   (drums: prog 128)
+ * mwmidid writes the id to MW_READY once the samples are in. */
+#ifndef MW_READY
+#define MW_READY "/var/run/mwmidid.ready"
+#endif
+static int mw_preload_msg(const struct song *sg, unsigned char *m, int max, int id)
+{
+	int n = 0, pg, k;
+	song_needs(sg);
+	if (max < 8) return 0;
+	m[n++] = 0xf0; m[n++] = 0x7d; m[n++] = 'M'; m[n++] = 'W'; m[n++] = 1; m[n++] = (unsigned char)(id & 127);
+	for (pg = 0; pg < 129; pg++)
+		for (k = 0; k < 128; k++)
+			if (syn_need[pg][k] && n + 5 < max) {
+				m[n++] = (unsigned char)(pg >> 7); m[n++] = (unsigned char)(pg & 127); m[n++] = (unsigned char)k;
+				m[n++] = (unsigned char)(syn_need[pg][k] > 127 ? 127 : syn_need[pg][k]);
+			}
+	m[n++] = 0xf7;
+	return n;
+}
+/* wait until mwmidid reports the preload done; 0 = done, -1 = no answer
+   (no daemon, or an old one: play anyway) */
+static int mw_preload_wait(int id, double secs)
+{
+	double t = now();
+	while (now() - t < secs) {
+		FILE *f = fopen(MW_READY, "r");
+		int got = -1;
+		if (f) { if (fscanf(f, "%d", &got) != 1) got = -1; fclose(f); }
+		if (got == id) return 0;
+		usleep(50000);
+	}
+	return -1;
 }
 
 static const char *gm_names[128] = {
