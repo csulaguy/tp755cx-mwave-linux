@@ -158,7 +158,12 @@ class Linker:
                 else:
                     wi = r.loc // 2
                     w = img.get(wi, 0)
-                    img[wi] = (w + val) & 0xFFFF
+                    v = (w + val) & 0xFFFF
+                    if r.cls & 7 == 4:
+                        # DOSXAPI 26:06D1: class 4 data pointers are WORD
+                        # addresses, the modulo flag (bit 0) moved to bit 15
+                        v = (v >> 1) | (0x8000 if v & 1 else 0)
+                    img[wi] = v
             b = p.base[s.name]
             if s.kind == "code":
                 for k, v in img.items():

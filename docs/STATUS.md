@@ -141,3 +141,12 @@ Demo songs: MIDI32/WIN/BLUES1.MID, JAZZ1.MID. Wavetable: MIDI32/DIR/SYN22K.DSP
 - **Never use SCHED_FIFO with sleeps under 2 ms on the 755** (2.2/2.4
   nanosleep busy-waits for real-time tasks): an mwfm waiting on a dead DSP
   locked up userspace and needed a reboot.
+- **Relocation class 4 (0x84) data pointers** (DOSXAPI 26:06D1) are stored
+  as WORD addresses with the modulo flag (bit 0 of the byte address) moved
+  to bit 15: SINTABD+1 = byte 0x1801 -> 0x8C00. mwlink.py wrote byte
+  addresses, so FM22OPL3's oscillators read the wrong memory and produced
+  noise. Fixed; the C major scale test now measures 261/293/328/350/393/
+  439/493 Hz at CDDAC's input. 122 relocations across IBM's modules use it
+  (MWBI0401's PDSEG too: play.img predates the fix).
+- `mwtools/mwcap` captures a GPC stream by following its pointer; captures
+  go back to the analysis box with `perl up.pl FILE` (HTTP POST).
