@@ -310,3 +310,16 @@ samples fetched by DMA through DMARQST/SDMARQST) is not decoded yet.
 - Restarting a sounding voice switches samples cleanly (mwretrig). Drums were inaudible because
   their voices were reused immediately; voices now track when they fall silent.
 - 16 voices run clean (cnt.mid, 898 notes, ERRIDENT 0000). Default is now 16.
+
+### SYN22K sample format, level and pan: measured (2026-12-10) -- the big fix
+Probed by playing synthetic data and reading SYN22K's output ring (RES.SBUF) from the host
+(mwfmt.c, mwfetch.c in analysis/scratch/syn):
+- **Samples are signed 8-bit, two per word, low byte first, 22050 Hz at pitch 0.** Feeding
+  16-bit PCM made every other output sample low-byte noise (the "FM" sound). Linear: byte
+  +-127 -> +-738 at level 0x4000. DMA path verified: DBUF holds exactly the host words.
+- **Level (+1) is logarithmic:** output doubles per 0x1000 (6 dB); 0x7fff = full scale
+  (full-scale byte, centre pan -> 11044 per channel). Notes now use GM square-law dB.
+- **Word +4 is pan:** 0x4000 centre, 0x2000 ~one side, 0x6000 ~the other; 0 (what we sent)
+  phase-inverts one channel. Words +6/+7 do nothing measurable.
+- Samples are peak-normalized to 8 bits; the boost is removed in the level word (smp.gadj).
+User verdict on the result: "sounds a FUCKTON better".

@@ -12,9 +12,9 @@ mwpeek: mwpeek.c mwhw.h
 mwdmat: mwdmat.c
 	$(CC) $(CFLAGS) -o $@ mwdmat.c -lm
 mwsyn: mwsyn.c syneng.h mwhw.h
-	$(CC) $(CFLAGS) -o $@ mwsyn.c
+	$(CC) $(CFLAGS) -o $@ mwsyn.c -lm
 mwtrk: mwtrk.c syneng.h mwhw.h
-	$(CC) $(CFLAGS) -o $@ mwtrk.c
+	$(CC) $(CFLAGS) -o $@ mwtrk.c -lm
 mwdma.o: mwdma.c
 	$(CC) -D__KERNEL__ -DMODULE -O2 -fomit-frame-pointer -I$(KINC) -c mwdma.c -o mwdma.o
 clean:

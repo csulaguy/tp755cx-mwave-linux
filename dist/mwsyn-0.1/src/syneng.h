@@ -4,13 +4,19 @@
  * The DSP does the synthesis; the host loads samples into a DMA buffer
  * (mwdma module) and writes voice control blocks (VCBs).
  *
- * Samples: IBM's 22050 Hz instrument WAVs, halved to 11025 Hz (SYN22K plays
- * 11025 Hz sources at pitch 0 and fetches at most 12 words a tick, so it
- * can't pitch a source up more than ~7 semitones).
+ * Samples: SYN22K plays SIGNED 8-BIT samples, two per 16-bit word (low byte
+ * first), at 22050 Hz for pitch 0 -- measured on the DSP (mwfmt). IBM's
+ * 22050 Hz 16-bit WAVs are peak-normalized to 8 bits; the gain is taken back
+ * in the level word. The DSP fetches at most 12 words a tick, so a source
+ * can't be pitched up more than ~7 semitones: higher notes use decimated
+ * copies.
+ *
+ * Level (+1) is logarithmic: output doubles every 0x1000 (6 dB), 0x7fff max.
+ * Word +4 is pan: 0x4000 centre, 0x2000 ~right, 0x6000 ~left (0 inverts L!).
  *
  * VCB (0x28 words), word offsets: +0 next VCB (byte addr), +1 level
- * (0..0x7fff), +2 envelope rate (0 hold; key up = +3), +3 release rate
- * (0x100), +5 pitch (0x1000/octave, 0 = source rate), +8/+9 PFT phys
+ * (0..0x7fff, log), +2 envelope rate (0 hold; key up = +3), +3 release rate
+ * (0x100), +4 pan, +5 pitch (0x1000/octave, 0 = source rate), +8/+9 PFT phys
  * address, +0xA entries before the loop, +0xB/+0xC loop PFT address,
  * +0xD loop entries, +0xE command (0x1C on, 0 hard stop), +0xF DMA buffer
  * word address | 0x8000. GLOBAL+0 = first VCB, GLOBAL+0xA bytes = "VCBs
@@ -26,6 +32,7 @@
 #include <sys/io.h>
 #include <sys/mman.h>
 #include <sys/time.h>
+#include <math.h>
 #include "mwhw.h"
 
 #define SYN_BASE 0x4e30
@@ -93,7 +100,7 @@ static char sdir[256];
 
 /* Loaded samples. shift = octaves pre-raised: SYN22K can only pitch a
    source up ~7 semitones, so high notes play from decimated copies. */
-struct smp { unsigned long pft; int nent, loopent, loopn, root, fine, src, shift, pg, oneshot; long words, attack; };
+struct smp { unsigned long pft; int nent, loopent, loopn, root, fine, src, shift, pg, oneshot, gadj; long words, attack; };	/* gadj: level correction for the 8-bit normalization */
 #define MAXBANK 256
 static struct smp bank[MAXBANK];
 static int nbank;
@@ -164,22 +171,22 @@ static long halve(long *y, long n)
 
 static long gcdl(long a, long b) { while (b) { long t = a % b; a = b; b = t; } return a; }
 
-/* Load idx[src] into the DMA buffer at 11025 Hz, raised `shift` octaves
-   (D = 2^(shift+1) times fewer samples than the 22050 Hz file).
-   Loops stay exactly in tune: a short loop of L source samples is repeated
-   K times so that L*K divides by D before halving (plain rounding of a
-   5-sample loop to 2 put notes 4 semitones sharp). Returns bank index or -1. */
+/* Load idx[src] into the DMA buffer as 8-bit pairs at 22050 Hz, raised `shift`
+   octaves (2^shift fewer samples). Loops stay exactly in tune: a short loop
+   of L source samples is repeated K times so that the decimated loop is a
+   whole, even number of samples (a word holds two). Returns bank index or -1. */
 static int load_wav(int src, int shift, int pg)
 {
 	char fn[512];
 	FILE *f;
 	static unsigned char w[1 << 19];
 	unsigned char *p, *c, *d = 0;
-	long n, len = 0, ls = 0, le = 0, i, D = 2L << shift, ny, ols, olen, Lo = 0;
+	long n, len = 0, ls = 0, le = 0, i, Dd = 1L << shift, D = 2L << shift, ny, S, olen, Lo = 0, nsamp, peak = 1;
 	long *y;
 	int looped;
+	double scale;
 	struct smp s;
-	short *o;
+	unsigned short *o;
 	sprintf(fn, "%s/%s.WAV", sdir, idx[src].name);
 	if (!(f = fopen(fn, "rb"))) { sprintf(fn, "%s/%s.wav", sdir, idx[src].name); f = fopen(fn, "rb"); }
 	if (!f) return -1;
@@ -203,22 +210,24 @@ static int load_wav(int src, int shift, int pg)
 	if (!d || len < 2) return -1;
 	if (le > len) le = len;
 	looped = le > ls + 1;
+	/* in output samples (after decimation by Dd); S = loop start, even */
 	if (looped) {
 		long L = le - ls, K;
-		if (L >= 1000 * D) K = 1;			/* long loop: rounding costs < 1 cent */
-		else K = D / gcdl(L, D);			/* smallest K with L*K divisible by D */
-		Lo = L * K / D;
+		if (L >= 2000 * D) K = 1;			/* long loop: rounding costs < 1 cent */
+		else K = D / gcdl(L, D);			/* L*K divisible by 2*Dd: whole words */
+		Lo = L * K / D;					/* loop length in words */
 		if (Lo < 1) Lo = 1;
-		if (Lo < 256) { long r = (256 + Lo - 1) / Lo; K *= r; Lo *= r; }	/* SYN22K wants >= 256 words */
-		ols = (ls + D + D - 1) / D;			/* first output sample whose taps are all in the loop */
-		olen = ols + Lo;
-		ny = (olen + 2) * D;
-		if (ny < le) ny = le;
+		if (Lo < 256) { long r = (256 + Lo - 1) / Lo; Lo *= r; }	/* SYN22K wants >= 256 words */
+		S = (ls + 2 * Dd + Dd - 1) / Dd;		/* first sample whose filter taps are all in the loop */
+		S = (S + 1) & ~1L;
+		nsamp = S + 2 * Lo;
 	} else {
-		ols = (len + D - 1) / D;
-		olen = ols + 256;				/* one-shot: then 256 words of silence, looped */
-		ny = len + 2 * D;
+		S = ((len + Dd - 1) / Dd + 1) & ~1L;
+		nsamp = S + 512;				/* one-shot: then 256 words of silence, looped */
 	}
+	olen = nsamp / 2;
+	ny = (nsamp + 2) * Dd;
+	if (ny < len) ny = len;
 	if (ndata + olen + 16 > size / 2 || npft + 64 > 2048 / 3 || nbank >= MAXBANK) return -1;
 	if (!(y = malloc((ny + 8) * sizeof *y))) return -1;
 	for (i = 0; i < ny; i++) {
@@ -227,19 +236,29 @@ static int load_wav(int src, int shift, int pg)
 		else if (j >= len) { y[i] = 0; continue; }
 		y[i] = (short)(d[2 * j] | d[2 * j + 1] << 8);
 	}
-	{ long m = ny, k; for (k = 0; k <= shift; k++) m = halve(y, m); }
-	o = buf + ndata;
-	for (i = 0; i < olen; i++) o[i] = (short)(!looped && i >= ols ? 0 : y[i]);
+	{ long m = ny, k; for (k = 0; k < shift; k++) m = halve(y, m); }
+	if (!looped) for (i = S; i < nsamp; i++) y[i] = 0;
+	for (i = 0; i < nsamp; i++) { long a = y[i] < 0 ? -y[i] : y[i]; if (a > peak) peak = a; }
+	scale = 127.0 / peak;
+	if (scale > 64) scale = 64;
+	o = (unsigned short *)(buf + ndata);
+	for (i = 0; i < olen; i++) {
+		long a = (long)floor(y[2 * i] * scale + 0.5), b = (long)floor(y[2 * i + 1] * scale + 0.5);
+		if (a > 127) a = 127; if (a < -128) a = -128;
+		if (b > 127) b = 127; if (b < -128) b = -128;
+		o[i] = (unsigned short)((a & 0xff) | (b & 0xff) << 8);
+	}
 	free(y);
+	s.gadj = (int)floor(4096 * log(32767.0 / 127 * scale) / log(2.0) + 0.5);	/* level units to undo the boost */
 	s.pft = phys_at(6 * npft);
-	s.loopent = pft_add(0, ols);
-	s.loopn = pft_add(ols, olen);
+	s.loopent = pft_add(0, S / 2);
+	s.loopn = pft_add(S / 2, olen);
 	s.nent = s.loopent + s.loopn;
 	s.src = src; s.shift = shift; s.pg = pg;
 	s.root += 12 * shift;
 	s.words = (olen + 1) & ~1L;
 	s.oneshot = !looped;
-	s.attack = ols;
+	s.attack = S / 2;
 	ndata += s.words;
 	bank[nbank] = s;
 	return nbank++;
@@ -381,12 +400,12 @@ static int chgain[16] = {100,100,100,100,100,100,100,100,100,100,100,100,100,100
 static int chmute[16];			/* mixer mute (note-ons dropped) */
 static int transpose;			/* semitones */
 static unsigned long vcb0, dbuf, global;
-struct voice { int on, chan, key, vel, sus; unsigned long age; double until; };	/* until: when it falls silent (on: never) */
+struct voice { int on, chan, key, vel, sus; unsigned long age; double until; struct smp *s; };	/* until: when it falls silent (on: never) */
 static struct voice vo[SYN_MAXV];
 static unsigned long agec;
 static unsigned short errident;		/* first nonzero DSP error seen */
 static double laststart;
-static int chvol[16], chexpr[16], chsus[16], chprog[16];
+static int chvol[16], chexpr[16], chsus[16], chprog[16], chpan[16];
 static unsigned long notes_played;
 
 /* GLOBAL+0xA: "VCBs changed". The DSP doesn't clear it while voices run,
@@ -399,11 +418,21 @@ static void syn_flush(void)
 	pending = 0;
 }
 
-static long voice_level(int c, int vel)
+/* Level word for a note. SYN22K's level is logarithmic (0x1000 = 6 dB) and
+   0x7fff is full scale for a full-scale 8-bit sample; volume, expression and
+   velocity follow GM's square law (40 log10(x/127) dB). gadj removes the
+   sample's normalization boost. */
+static long voice_level(int c, int vel, const struct smp *s)
 {
-	long l = gain * vel / 127 * chvol[c] / 127 * chexpr[c] / 127 * chgain[c] / 100;
-	return l > 0x7fff ? 0x7fff : l;
+	double amp = (double)vel * chvol[c] * chexpr[c] / (127.0 * 127 * 127);
+	long l;
+	amp = amp * amp * chgain[c] / 100.0 * gain / 32767.0;
+	if (amp <= 0) return 0;
+	l = (long)(0x7fff + 4096 * log(amp) / log(2.0) - (s ? s->gadj : 0) + 0.5);
+	return l < 0 ? 0 : l > 0x7fff ? 0x7fff : l;
 }
+
+static unsigned short pan_word(int c) { return (unsigned short)(0x6000 - chpan[c] * 0x4000L / 127); }
 
 /* key up, as IBM's driver does it: envelope field +2 := release rate (+3,
    0x100); the voice keeps running and fades. Command 0 is a hard stop. */
@@ -456,8 +485,9 @@ static void syn_note_on(int c, int k, int vel)
 	if (pc > 0x0955) pc = 0x0955;	/* SYN22K's fetch limit: 12 words a tick = +7 semitones */
 	if (pc < -0x3000) pc = -0x3000;
 	memset(b, 0, sizeof b);
-	b[0] = (unsigned short)voice_level(c, vel);
+	b[0] = (unsigned short)voice_level(c, vel, s);
 	b[2] = 0x100;
+	b[3] = pan_word(c);
 	b[4] = (unsigned short)pc;
 	b[7] = (unsigned short)(s->pft & 0xffff); b[8] = (unsigned short)(s->pft >> 16);
 	b[9] = (unsigned short)s->nent;
@@ -472,7 +502,7 @@ static void syn_note_on(int c, int k, int vel)
 	dwrn(vcb0 + 2 * VCBW * v + 2, b, 15);
 	dwr(global + 0xa, 1);
 	laststart = now();
-	vo[v].chan = c; vo[v].key = k; vo[v].vel = vel; vo[v].sus = 0; vo[v].age = ++agec;
+	vo[v].chan = c; vo[v].key = k; vo[v].vel = vel; vo[v].sus = 0; vo[v].age = ++agec; vo[v].s = s;
 	if (c == 9 || s->oneshot) {	/* one-shots ring out by themselves; key-up doesn't matter */
 		double rate = 11025.0, f = pc / 4096.0;
 		while (f >= 1) { rate *= 2; f -= 1; }
@@ -490,7 +520,10 @@ static void syn_relevel(int c)
 {
 	int i;
 	for (i = 0; i < nv; i++)
-		if (vo[i].on && vo[i].chan == c) dwr(vcb0 + 2 * VCBW * i + 2, (unsigned short)voice_level(c, vo[i].vel));
+		if (vo[i].on && vo[i].chan == c) {
+			dwr(vcb0 + 2 * VCBW * i + 2, (unsigned short)voice_level(c, vo[i].vel, vo[i].s));
+			dwr(vcb0 + 2 * VCBW * i + 8, pan_word(c));
+		}
 }
 
 static void syn_all_off(void)
@@ -510,7 +543,7 @@ static void syn_release_chan(int c)
 static void syn_reset_chans(void)
 {
 	int i;
-	for (i = 0; i < 16; i++) { chvol[i] = 100; chexpr[i] = 127; chsus[i] = 0; chprog[i] = 0; }
+	for (i = 0; i < 16; i++) { chvol[i] = 100; chexpr[i] = 127; chsus[i] = 0; chprog[i] = 0; chpan[i] = 64; }
 }
 
 static void syn_control(int c, int n, int v)
@@ -519,6 +552,7 @@ static void syn_control(int c, int n, int v)
 	switch (n) {
 	case 7: chvol[c] = v; syn_relevel(c); break;
 	case 11: chexpr[c] = v; syn_relevel(c); break;
+	case 10: chpan[c] = v; syn_relevel(c); break;
 	case 64:
 		chsus[c] = v >= 64;
 		if (!chsus[c])
@@ -526,7 +560,7 @@ static void syn_control(int c, int n, int v)
 				if (vo[i].on && vo[i].chan == c && vo[i].sus) voice_release(i);
 		break;
 	case 120: case 123: syn_release_chan(c); break;
-	case 121: chvol[c] = 100; chexpr[c] = 127; chsus[c] = 0; break;
+	case 121: chexpr[c] = 127; chsus[c] = 0; break;
 	}
 }
 

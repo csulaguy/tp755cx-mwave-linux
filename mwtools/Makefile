@@ -26,10 +26,10 @@ mwfm: mwfm.o
 	$(CC) -o $@ mwfm.o
 
 mwtrk: mwtrk.o
-	$(CC) -o $@ mwtrk.o
+	$(CC) -o $@ mwtrk.o -lm
 
 mwsyn: mwsyn.o
-	$(CC) -o $@ mwsyn.o
+	$(CC) -o $@ mwsyn.o -lm
 
 mwdmat: mwdmat.o
 	$(CC) -o $@ mwdmat.o -lm
