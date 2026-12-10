@@ -150,3 +150,20 @@ Demo songs: MIDI32/WIN/BLUES1.MID, JAZZ1.MID. Wavetable: MIDI32/DIR/SYN22K.DSP
   (MWBI0401's PDSEG too: play.img predates the fix).
 - `mwtools/mwcap` captures a GPC stream by following its pointer; captures
   go back to the analysis box with `perl up.pl FILE` (HTTP POST).
+
+## 2026-12-10: wavetable on the host (mwwt)
+
+`mwtools/mwwt.c` plays General MIDI files with IBM's 569 instrument samples
+(on the 755 at /opt/mwave/samples). Each sample's `inst` chunk gives the root
+note, fine tune and key range; FFT checks confirm true pitch = root + fine/100
+cents. The `cue ` chunk gives attack, loop start and loop end. The GM program map
+is ours, built from the instrument names (IBM's midimap was not found).
+Drums on channel 10 come from PERC*, HIHAT2, CRASHCYM and the rest, by `inst`
+range. mwwt mixes 32 voices at 22.05 kHz stereo with linear interpolation and
+writes a WAV to a file or stdout. `mwplay` now takes `-` and streams from a pipe:
+
+    mwwt FILE.MID | mwplay 0x4e30 play.img play.sym --meio 0000,00ff - -q
+
+On the 755 (Pentium 75) mixing takes about 30% of the CPU. A 15 s pipe run
+gave 0 overruns. `wtplay.sh` wraps it. The DSP-side synth (SYN22K.DSP, with
+samples fetched by DMA through DMARQST/SDMARQST) is not decoded yet.

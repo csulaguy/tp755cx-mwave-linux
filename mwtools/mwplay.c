@@ -148,11 +148,17 @@ static int have_prev;
 static double prevL, prevR, curL, curR;
 static double gain = 1.0;
 
+static void skip(FILE *f, unsigned long n)
+{
+	while (n-- && fgetc(f) != EOF)
+		;
+}
+
 static int wav_open(const char *fn)
 {
 	char id[4];
 	unsigned long n;
-	wav = fopen(fn, "rb");
+	wav = strcmp(fn, "-") ? fopen(fn, "rb") : stdin;	/* "-": stream from a pipe */
 	if (!wav) { perror(fn); return -1; }
 	if (fread(id, 1, 4, wav) != 4 || memcmp(id, "RIFF", 4)) goto bad;
 	rd32(wav);
@@ -169,7 +175,7 @@ static int wav_open(const char *fn)
 				fprintf(stderr, "only PCM 8/16-bit mono/stereo WAV (fmt %d, %d bits, %d ch)\n", fmt, wbits, wch);
 				return -1;
 			}
-			fseek(wav, (long)n - 16 + (n & 1), SEEK_CUR);
+			skip(wav, n - 16 + (n & 1));
 		} else if (!memcmp(id, "data", 4)) {
 			if (!wch) goto bad;
 			wleft = n;
@@ -177,7 +183,7 @@ static int wav_open(const char *fn)
 			       (double)n / (wrate * wch * (wbits / 8)));
 			return 0;
 		} else
-			fseek(wav, (long)n + (n & 1), SEEK_CUR);
+			skip(wav, n + (n & 1));
 	}
 bad:
 	fprintf(stderr, "%s: not a usable WAV file\n", fn);
@@ -194,6 +200,7 @@ static int wav_frame(double *l, double *r)
 		if (wbits == 16) v[i] = (short)rd16(wav);
 		else v[i] = (fgetc(wav) - 128) * 256.0;
 	}
+	if (feof(wav)) { wleft = 0; return 0; }
 	wleft -= fb;
 	*l = v[0];
 	*r = wch == 2 ? v[1] : v[0];
@@ -253,7 +260,7 @@ int main(int argc, char **argv)
 	int ticks = 0;
 
 	if (argc < 4) {
-		fprintf(stderr, "usage: %s BASE IMAGE SYMS [--tone HZ] [--seconds N] [--vol PCT] [FILE.WAV]\n", argv[0]);
+		fprintf(stderr, "usage: %s BASE IMAGE SYMS [--tone HZ] [--seconds N] [--vol PCT] [FILE.WAV | -]\n", argv[0]);
 		return 1;
 	}
 	base = strtoul(argv[1], 0, 0);
@@ -276,7 +283,7 @@ int main(int argc, char **argv)
 				return 1;
 			}
 		}
-		else if (argv[i][0] != '-') wavfn = argv[i];
+		else if (argv[i][0] != '-' || !argv[i][1]) wavfn = argv[i];
 		else { fprintf(stderr, "bad option %s\n", argv[i]); return 1; }
 	}
 	if (!wavfn && !tone_hz) tone_hz = 440;
