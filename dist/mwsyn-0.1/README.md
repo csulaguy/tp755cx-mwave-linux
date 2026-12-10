@@ -53,6 +53,11 @@ Then:
 You can also copy the WAVs straight to `/opt/mwave/samples` yourself; then
 `ibm/samples/` can stay empty.
 
+**Shortcut:** the project's repository already has all of this unpacked:
+the 569 WAVs in `ibm/mwave-handoff/samples/` and the DSP modules under
+`ibm/mwave-handoff/extracted/mwave224/` (paths as listed above). Copy the
+WAVs into `ibm/samples/` and you're done.
+
 A script that unpacks IBM's downloads for you is planned. Until then:
 `mwmidwin.exe` opens with `unzip`, and its `WAV.*` archive and the driver
 disks need an InstallShield 3 extractor and a floppy-image extractor.
