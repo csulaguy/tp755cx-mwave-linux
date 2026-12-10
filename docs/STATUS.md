@@ -225,3 +225,17 @@ samples fetched by DMA through DMARQST/SDMARQST) is not decoded yet.
   exist on the 2780 (write 0x3C/0x03, read 0).
 - With `--hold` and nothing streaming, CDDAC walks off its ring and plays
   DSP memory (clicks): point VGPC at a modulo ring (SBUF) for tests.
+- **DMA streams (syn9.sh):** enable ch7 cascade *before* the note-on. If a
+  request is not serviced in its frame the OS sets ERRIDENT (byte 0x158)
+  = 0x0100 and stops running the DMA list (only the request already loaded
+  in the hardware completes). With the bus enabled first, SYN22K fetches
+  continuously: VCB working address/count advance, ERRIDENT stays 0.
+  Earlier "ERRIDENT" peeks at word 0x34A were wrong (that is MIPO);
+  ERRIDENT is word 0xAC.
+- DMA request packets match IBM patents US5404522/US5724583: 5 words
+  {control 1, control 2, host addr lo, hi, DSP addr}; partitions end with
+  a "wait" packet (direction bits clear); the hardware runs a partition per
+  pacing start from the OS. STRIDE (byte 0x100, per slot) = packets |
+  maxpak<<11, written by dspChangeDMA / at task load (not needed so far).
+- Pitch: with VCB+0xA = 0 the voice consumed ~250-300 samples/s, so the
+  field is an absolute log pitch; calibration next.
