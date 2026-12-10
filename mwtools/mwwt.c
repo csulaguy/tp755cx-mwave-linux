@@ -5,6 +5,7 @@
  *
  *   mwwt [-d SAMPLEDIR] [-v VOL%] [-o OUT.WAV] [-w TRACK.WAV [-W VOL%]] FILE.MID...
  *
+ * -x 73=RECORD plays GM program 73 (0-based) with other sample names.
  * -w mixes a WAV (any PCM rate, resampled) in from the start of the first
  * MIDI file, for demos made as a MIDI score plus a recorded track.
  *   mwwt song.mid | mwplay 0x4e30 play.img play.sym --meio 0000,00ff - -q
@@ -111,7 +112,7 @@ static void load_bank(const char *dir)
 
 /* GM program -> sample name prefixes (a file matches when its name is the
  * prefix followed by digits only). */
-static const char *gm[128] = {
+static const char *gm[128] = {	/* -x PROG=LIST overrides an entry */
 	"PNO,PIANO1", "PIANO2,PIAN2", "PIANO2,PIAN2", "HNKPNO", "EP1", "EP2", "HRPCRD", "CLAVIN",
 	"CELEST,CELES", "GLOCK", "CELEST,CELES", "VIBES", "MARIMB", "XYLO", "TUBBEL", "DULCIM",
 	"DRWORG", "PRCORG", "ROKORG", "CHRORG,CHROR", "REDORG", "ACCORD", "HARMON", "ACCORD",
@@ -674,9 +675,13 @@ int main(int argc, char **argv)
 		else if (!strcmp(argv[i], "-o") && i + 1 < argc) ofn = argv[++i];
 		else if (!strcmp(argv[i], "-v") && i + 1 < argc) mastergain = atof(argv[++i]) / 100.0;
 		else if (!strcmp(argv[i], "-w") && i + 1 < argc) wfn = argv[++i];
+		else if (!strcmp(argv[i], "-x") && i + 1 < argc && strchr(argv[i + 1], '=')) {
+			int pg = atoi(argv[++i]);
+			if (pg >= 0 && pg < 128) gm[pg] = strchr(argv[i], '=') + 1;
+		}
 		else if (!strcmp(argv[i], "-W") && i + 1 < argc) wtgain = atof(argv[++i]) / 100.0;
 		else if (argv[i][0] == '-') {
-			fprintf(stderr, "usage: %s [-d SAMPLEDIR] [-v VOL%%] [-o OUT.WAV] [-w TRACK.WAV [-W VOL%%]] FILE.MID...\n", argv[0]);
+			fprintf(stderr, "usage: %s [-d SAMPLEDIR] [-v VOL%%] [-o OUT.WAV] [-w TRACK.WAV [-W VOL%%]] [-x PROG=SAMPLES,..] FILE.MID...\n", argv[0]);
 			return 1;
 		} else nfile++;
 	}
