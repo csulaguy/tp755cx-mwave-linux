@@ -50,7 +50,7 @@ static int load16(int src, int pg)
 			for (j = 0; j < k && 4 + 24 * j + 24 <= cl; j++) {
 				unsigned char *q = c + 4 + 24 * j;
 				if (j == 1) ls = le32(q + 20);
-				if (j == 2) le = le32(q + 20);
+				if (j == 2) le = le32(q + 20) + 1;	/* the end cue is the loop's last sample (inclusive) */
 			}
 		} else if (!memcmp(p, "data", 4)) { d = c; len = cl / 2; }
 	}

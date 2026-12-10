@@ -73,7 +73,7 @@ static int load_wav(const char *dir, const char *fn)
 			for (i = 0; i < k && 4 + 24 * i + 24 <= cl; i++) {
 				unsigned char *q = c + 4 + 24 * i;
 				if (!memcmp(q + 4, "sust", 4) || i == 1) s.ls = le32(q + 20);
-				if (i == 2) s.le = le32(q + 20);
+				if (i == 2) s.le = le32(q + 20) + 1;	/* inclusive end cue */
 			}
 		} else if (!memcmp(p, "data", 4)) {
 			long i;

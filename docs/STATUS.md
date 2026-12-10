@@ -343,3 +343,11 @@ User verdict on the result: "sounds a FUCKTON better".
 - Shared code split out of syneng.h into mwcommon.h (MIDI parsing, sample index, GM map,
   mixer state); syneng.h = DSP engine, softsyn.h = host engine, same function names.
 - P75: cnt.mid renders 31 s of audio in 5.9 s user CPU; live with UI ~30% CPU.
+
+### Loop end cue is inclusive (2026-12-10)
+- The `cue ` loop-end point is the loop's LAST sample: the loop is [start, end], not [start, end).
+  At 379 of 486 loops the seam is only continuous that way. Reading it as exclusive made every
+  short single-cycle loop sharp by 1200*log2((L+1)/L) cents: 335 samples under 400 frames,
+  flute/clarinet 20-100 cents, top piano/organ/celesta/glock notes up to ~4 semitones
+  ("a piano that needs tuning"). Fixed in syneng.h, softsyn.h and mwwt.c (le = cue + 1);
+  rendered notes now measure within 2 cents.
