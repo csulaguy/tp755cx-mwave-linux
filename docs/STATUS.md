@@ -130,8 +130,10 @@ Demo songs: MIDI32/WIN/BLUES1.MID, JAZZ1.MID. Wavetable: MIDI32/DIR/SYN22K.DSP
   FMSYNTH's V_STRUCT_BANK0/1 (the ITCB connection).
 - FM22OPL3 writes mono into the odd (right) words of its stereo output;
   IBM puts SBMIX22 after it. We add a second CDDAC virtual input reading the
-  same ring one word later. VGPC2 at byte 0x8000 killed the OS: keep D-store
-  reservations below 0x8000.
+  same ring one word later. Each CDDAC input costs 0xD5 cycles (gpc +0x40
+  of CDDAC_INPUT): CDDAC000's budget at TCB+0 must go from 0xE5 to 0x1BA,
+  otherwise the OS stops with ERRIDENT 0002 (cycle overrun). So TCB+0/+2 is
+  a per-frame cycle budget the OS enforces, and the manager adds to it.
 - `mwtools/fmsetup.sh` builds FMCALC -> FMSYNTH -> INT2244 -> CDDAC000 from
   fm2.img (mwlink.py with FM22OPL3, INT2244S, FMCALC3 and reserves VGPC,
   FMBUF, IOUT, CMDQ, FAKEGPC, VGPC2, RING); `mwtools/mwfm` plays a MIDI file
