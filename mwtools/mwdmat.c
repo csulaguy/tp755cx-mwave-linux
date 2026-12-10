@@ -7,6 +7,7 @@
  *   mwdmat dump OFF N        dump N words at byte offset OFF
  *   mwdmat cascade           8237 channel 7: cascade mode, unmasked
  *   mwdmat mask              8237 channel 7: masked (DSP cannot get the bus)
+ *   mwdmat stat              second 8237 status byte (0xD0): TC bits 0-3, DREQ 4-7
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -38,6 +39,11 @@ int main(int argc, char **argv)
 	fclose(f);
 	if (argc < 2 || !strcmp(argv[1], "info")) {
 		printf("phys %08lx size %lx\n", phys, size);
+		return 0;
+	}
+	if (!strcmp(argv[1], "stat")) {
+		if (iopl(3)) { perror("iopl"); return 1; }
+		printf("8237b status %02x\n", inb(0xd0));
 		return 0;
 	}
 	if (!strcmp(argv[1], "cascade") || !strcmp(argv[1], "mask")) {

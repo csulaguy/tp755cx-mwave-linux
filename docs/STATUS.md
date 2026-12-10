@@ -196,3 +196,32 @@ samples fetched by DMA through DMARQST/SDMARQST) is not decoded yet.
     segments and linked. GLOBAL+0xC/+0xE hold list heads. GLOBAL+0x10 is a
     host<->DSP handshake: the host writes 1 or -1 and polls until the DSP
     clears it, up to 100 tries.
+
+## 2026-12-10: SYN22K on our loader, first bus-master DMA
+
+- `syn.img` = OS + INIX0430 + MWBI0401 + MEIO0430 + SYN22K (reserves VGPC,
+  SBUF, VCB0, DBUF, RING). SYN22K links and runs (TCB budget 0xAF; +CPFM
+  0x174 per voice -> poke TCB+0 = 0x223 for one voice). Its output gpc is
+  PDSEG+0x20 (pointer moves 0x40 bytes a frame).
+- Voice list: GLOBAL+0 -> first VCB, VCB+0 -> next (IBM's manager writes
+  these via ALLOCATESEGMENT fixups). VCB = 0x28 words; host writes 15 words
+  at VCB+2 (MWSYNLSC 0x27d2 block): +2 level, +4/+6 instr 0x8e/0x90, +0xA
+  pitch ((key<<8 - root)*16/12, 0x1000 per octave), +0x10 dword start
+  address, +0x14 count, +0x16 dword loop address, +0x1A ?, +0x1C command
+  (0x1C/0x1E note on, 0/2 off; DSP clears it), +0x1E DMA buffer word
+  address | 0x8000. Then GLOBAL+0xA = 1.
+- **Voice addresses are 32-bit physical byte addresses.** SYN22K queues
+  requests in the OS DMALIST (byte 0x7A2, 128 slots x 10 bytes; DMARPTR =
+  {slot pointer, 0x000A}): {0, len<<6, addr lo, addr hi, DSP dest word}.
+  First requests: 3 words to VCB+0x18, then 5 words to VCB+0x1C.
+- `mwtools/mwdma.c`: 2.2 module, GFP_DMA pages (64 KB at phys 0x470000),
+  reserved for /dev/mem mmap, /proc/mwdma. `mwdmat`: fill/pat/dump, ch7
+  cascade/mask, 8237 status. `mwpeek -f` fill, `-C` config write.
+- Bus master: channel from cfg3 bits 14-15 (= 3 -> DMA 7, set by BIOS
+  rules). 8237 ch7 cascade (0xD6 = 0xC3, 0xD4 = 0x03) -> **the DSP read the
+  first request's 3 words from host memory** (ramp 0,1,2 at VCB+0x18). The
+  755 stayed up. The second request never runs; no DREQ seen afterwards;
+  SYN22K waits (count stays 0x7FF). 3780i bus-master cfg regs 9/0xA do not
+  exist on the 2780 (write 0x3C/0x03, read 0).
+- With `--hold` and nothing streaming, CDDAC walks off its ring and plays
+  DSP memory (clicks): point VGPC at a modulo ring (SBUF) for tests.

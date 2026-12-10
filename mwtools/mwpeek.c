@@ -5,6 +5,7 @@
  *   mwpeek BASE -f WORDADDR COUNT VALUE fill COUNT words with VALUE
  *   mwpeek BASE -i WORDADDR [COUNT]     dump I-store (24-bit)
  *   mwpeek BASE -c                      dump config registers 0..0x1f
+ *   mwpeek BASE -C IDX=VAL ...          write config registers (hex)
  * Addresses are WORD addresses (byte address / 2) in hex.
  */
 #include <stdio.h>
@@ -27,6 +28,15 @@ int main(int argc, char **argv)
 		for (i = 0; i < 0x20; i++)
 			printf("%scfg%02x=%04x", i % 8 ? " " : (i ? "\n" : ""), i, mw_cfg_read(base, i));
 		printf("\n");
+		return 0;
+	}
+	if (!strcmp(argv[2], "-C")) {
+		for (k = 3; k < argc; k++) {
+			char *e;
+			unsigned short idx = strtoul(argv[k], &e, 16), v = strtoul(e + 1, 0, 16);
+			mw_cfg_write(base, idx, v);
+			printf("cfg%02x <- %04x, reads %04x\n", idx, v, mw_cfg_read(base, idx));
+		}
 		return 0;
 	}
 	if (!strcmp(argv[2], "-f") && argc == 6) {
