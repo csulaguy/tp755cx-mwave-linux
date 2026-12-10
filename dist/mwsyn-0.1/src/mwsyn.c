@@ -27,7 +27,9 @@ int main(int argc, char **argv)
 	if (argc < 2) { fprintf(stderr, "usage: mwsyn [-n VOICES] [-v VOLUME%%] [-d SAMPLEDIR] [-s SYMFILE] FILE.MID\n"); return 2; }
 	if (song_load(&s, argv[1])) { fprintf(stderr, "%s: %s\n", argv[1], syn_err); return 1; }
 	if (syn_init(symf, dir)) { fprintf(stderr, "mwsyn: %s\n", syn_err); return 1; }
-	fprintf(stderr, "%d samples, %lu PFT entries, %lu KB of %lu used\n", nbank, npft, ndata * 2 / 1024, size / 1024);
+	syn_plan_song(&s);
+	fprintf(stderr, "%d samples (library %d), %lu KB of %lu used%s\n", nbank, nidx, ndata * 2 / 1024, size / 1024,
+		syn_missing ? ", some samples didn't fit" : "");
 	signal(SIGINT, onsig); signal(SIGTERM, onsig);
 	t0 = now();
 	for (i = 0; i < s.nev && !stop; i++) {

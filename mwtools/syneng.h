@@ -20,6 +20,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <dirent.h>
+#include <ctype.h>
 #include <fcntl.h>
 #include <unistd.h>
 #include <sys/io.h>
@@ -67,21 +68,81 @@ static void dwrn(unsigned long b, unsigned short *v, int n) { if (!syn_nodsp) mw
 static double now(void) { struct timeval t; gettimeofday(&t, 0); return t.tv_sec + t.tv_usec / 1e6; }
 
 /* ---------------- DMA buffer and samples ---------------- */
-static unsigned long phys, size;
-static short *buf;
+static unsigned long phys, size;	/* phys: first block (PFT page) */
+static short *buf;			/* all blocks, mapped back to back */
+#define MAXBLK 64
+static unsigned long blkphys[MAXBLK], blklen[MAXBLK];
+static int nblk;
+
+static unsigned long phys_at(unsigned long off)	/* byte offset in buf -> physical address */
+{
+	int i;
+	for (i = 0; i < nblk; i++) {
+		if (off < blklen[i]) return blkphys[i] + off;
+		off -= blklen[i];
+	}
+	return 0;
+}
 static unsigned long npft, ndata = 2048;	/* words: PFT pool in page 0, data after */
 
-struct smp { unsigned long pft; int nent, loopent, loopn, root, fine, lo, hi; };
-static struct smp bank[64];
+/* Sample library index (headers only): IBM's 22050 Hz instrument WAVs */
+struct sidx { char name[16]; int root, fine, lo, hi; };
+static struct sidx idx[1024];
+static int nidx;
+static char sdir[256];
+
+/* Loaded samples. shift = octaves pre-raised: SYN22K can only pitch a
+   source up ~7 semitones, so high notes play from decimated copies. */
+struct smp { unsigned long pft; int nent, loopent, loopn, root, fine, src, shift, pg; long words; };
+#define MAXBANK 256
+static struct smp bank[MAXBANK];
 static int nbank;
 
 static unsigned long le32(const unsigned char *p) { return p[0] | p[1] << 8 | p[2] << 16 | (unsigned long)p[3] << 24; }
+
+static void index_dir(const char *dir)
+{
+	DIR *dd = opendir(dir);
+	struct dirent *e;
+	strncpy(sdir, dir, sizeof sdir - 1);
+	nidx = 0;
+	if (!dd) return;
+	while ((e = readdir(dd)) && nidx < 1024) {
+		int l = strlen(e->d_name), i;
+		char fn[512];
+		unsigned char h[12];
+		FILE *f;
+		struct sidx x;
+		if (l < 5 || l > 15 || strcasecmp(e->d_name + l - 4, ".wav")) continue;
+		sprintf(fn, "%s/%s", dir, e->d_name);
+		if (!(f = fopen(fn, "rb"))) continue;
+		memset(&x, 0, sizeof x);
+		x.root = 60; x.hi = 127;
+		if (fread(h, 1, 12, f) == 12 && !memcmp(h, "RIFF", 4)) {
+			while (fread(h, 1, 8, f) == 8) {
+				unsigned long cl = le32(h + 4);
+				if (!memcmp(h, "inst", 4) && cl >= 7) {
+					unsigned char c[8];
+					if (fread(c, 1, 7, f) != 7) break;
+					x.root = c[0]; x.fine = (signed char)c[1]; x.lo = c[3]; x.hi = c[4];
+					cl -= 7;
+				}
+				if (fseek(f, cl + (cl & 1), SEEK_CUR)) break;
+			}
+			for (i = 0; i < l - 4 && i < 15; i++) x.name[i] = (char)toupper((unsigned char)e->d_name[i]);
+			x.name[i] = 0;
+			idx[nidx++] = x;
+		}
+		fclose(f);
+	}
+	closedir(dd);
+}
 
 static int pft_add(long from, long to)	/* data words [from,to) relative to the sample start */
 {
 	int n = 0;
 	while (from < to) {
-		unsigned long a = phys + 2 * (ndata + from);
+		unsigned long a = phys_at(2 * (ndata + from));
 		long w = (4096 - (a & 4095)) / 2;
 		if (w > to - from) w = to - from;
 		buf[3 * npft] = (short)(a & 0xffff); buf[3 * npft + 1] = (short)(a >> 16); buf[3 * npft + 2] = (short)w;
@@ -90,25 +151,29 @@ static int pft_add(long from, long to)	/* data words [from,to) relative to the s
 	return n;
 }
 
-static int load_wav(const char *fn)
+/* load idx[src] at 11025 Hz, raised `shift` octaves; returns bank index or -1 */
+static int load_wav(int src, int shift, int pg)
 {
-	FILE *f = fopen(fn, "rb");
-	static unsigned char w[1 << 18];
+	char fn[512];
+	FILE *f;
+	static unsigned char w[1 << 19];
 	unsigned char *p, *c, *d = 0;
 	long n, len = 0, ls = 0, le = 0, i, m, a, z;
+	int sh;
 	struct smp s;
 	short *o;
+	sprintf(fn, "%s/%s.WAV", sdir, idx[src].name);
+	if (!(f = fopen(fn, "rb"))) { sprintf(fn, "%s/%s.wav", sdir, idx[src].name); f = fopen(fn, "rb"); }
 	if (!f) return -1;
 	n = fread(w, 1, sizeof w, f); fclose(f);
 	if (n < 12 || memcmp(w, "RIFF", 4)) return -1;
 	memset(&s, 0, sizeof s);
-	s.root = 60; s.hi = 127;
+	s.root = idx[src].root; s.fine = idx[src].fine;
 	for (p = w + 12; p + 8 <= w + n; p = c + le32(p + 4) + (le32(p + 4) & 1)) {
 		unsigned long cl = le32(p + 4);
 		c = p + 8;
 		if (c + cl > w + n) cl = w + n - c;
-		if (!memcmp(p, "inst", 4) && cl >= 7) { s.root = c[0]; s.fine = (signed char)c[1]; s.lo = c[3]; s.hi = c[4]; }
-		else if (!memcmp(p, "cue ", 4) && cl >= 4) {
+		if (!memcmp(p, "cue ", 4) && cl >= 4) {
 			unsigned long k = le32(c), j;
 			for (j = 0; j < k && 4 + 24 * j + 24 <= cl; j++) {
 				unsigned char *q = c + 4 + 24 * j;
@@ -122,13 +187,21 @@ static int load_wav(const char *fn)
 	if (le <= ls + 1) ls = le = 0;
 	m = (len + 1) / 2;
 	ls /= 2; le /= 2;
-	if (ndata + m + 512 + 16 > size / 2 || npft + 64 > 2048 / 3 || nbank >= 64) return -1;
+	if (ndata + m + 600 > size / 2 || npft + 64 > 2048 / 3 || nbank >= MAXBANK) return -1;
 	o = buf + ndata;
-	for (i = 0; i < m; i++) {
+	for (i = 0; i < m; i++) {	/* 22050 -> 11025, [1 2 1]/4 */
 		long j = 2 * i, x = (short)(d[2 * j] | d[2 * j + 1] << 8), l = x, r = x;
 		if (j > 0) l = (short)(d[2 * j - 2] | d[2 * j - 1] << 8);
 		if (j + 1 < len) r = (short)(d[2 * j + 2] | d[2 * j + 3] << 8);
 		o[i] = (short)((l + 2 * x + r) / 4);
+	}
+	for (sh = 0; sh < shift; sh++) {	/* one octave up: halve again */
+		long m2 = (m + 1) / 2;
+		for (i = 0; i < m2; i++) {
+			long j = 2 * i, x = o[j], l = j > 0 ? o[j - 1] : x, r = j + 1 < m ? o[j + 1] : x;
+			o[i] = (short)((l + 2 * x + r) / 4);
+		}
+		m = m2; ls /= 2; le /= 2;
 	}
 	if (le > ls + 1) {	/* unroll short loops to >= 256 words */
 		long L = le - ls, k = (256 + L - 1) / L;
@@ -138,40 +211,145 @@ static int load_wav(const char *fn)
 		for (i = m; i < m + 16; i++) o[i] = 0;
 		a = m; z = m + 16;
 	}
-	s.pft = phys + 6 * npft;
+	s.pft = phys_at(6 * npft);
 	s.loopent = pft_add(0, a);
 	s.loopn = pft_add(a, z);
 	s.nent = s.loopent + s.loopn;
-	ndata += (z + 1) & ~1L;
-	bank[nbank++] = s;
+	s.src = src; s.shift = shift; s.pg = pg;
+	s.root += 12 * shift;
+	s.words = (z + 1) & ~1L;
+	ndata += s.words;
+	bank[nbank] = s;
+	return nbank++;
+}
+
+/* GM program -> sample name prefixes (a file matches when its name is the
+   prefix followed by digits only). Same map as mwwt. */
+static const char *gm_set[128] = {
+	"PNO,PIANO1", "PIANO2,PIAN2", "PIANO2,PIAN2", "HNKPNO", "EP1", "EP2", "HRPCRD", "CLAVIN",
+	"CELEST,CELES", "GLOCK", "CELEST,CELES", "VIBES", "MARIMB", "XYLO", "TUBBEL", "DULCIM",
+	"DRWORG", "PRCORG", "ROKORG", "CHRORG,CHROR", "REDORG", "ACCORD", "HARMON", "ACCORD",
+	"NYLON", "STLGTR", "JAZGTR", "CLNGTR", "MUTGTR", "OVERDR", "DISGTR", "GTRHRM",
+	"BASAC", "BASFN", "PICKB", "FRTLES", "SLBASSD", "SLAP2", "SYNBA1", "SYNBA2",
+	"VIOLIN", "VIOLA", "SOLCL", "CONTBS", "TREM", "PIZZ", "HARP", "TIMPANI",
+	"STRENS", "STRNGA,STRNGC,STRNGD,STRNGG,STRNGSF", "SYNSTR", "SYNSTR", "VOXAAH", "VOXAAH", "VOXAAH", "ORCHIT",
+	"TRUMP", "TROMBN", "TUBA", "MUTTRP", "FRHORN", "BRSECT", "BRSECT", "BRSECT",
+	"SOPRAN", "ALSAX", "TENSAX", "BARSAX", "OBOE", "ENGHRN", "BASSN", "CLARIN",
+	"PICCOL,PICCO", "FLUTE", "RECORD", "PANFLT", "PANFLT", "SHAKU", "WHISTL", "OCARIN",
+	"LEAD1", "LEAD2", "LEAD3", "LEAD4", "LEAD5", "LEAD6", "LEAD7", "LEAD8",
+	"PAD1", "PAD2", "PAD3", "PAD4", "PAD5", "PAD6", "PAD7", "PAD8",
+	"FX1", "FX2", "FX3", "FX4", "FX5", "FX6", "FX7", "FX8",
+	"SITAR", "BANJO", "SHAMIS", "KOTO", "KALIMB", "BAGPIP", "VIOLIN", "OBOE",
+	"TNKLBL", "COWBELL", "STELDRUM,STELDRA", "CLAVE", "TAIKO", "MELTOM", "SYNDRM", "REVCYM",
+	"FRET", "BRTNSE", "SEASHR", "BIRD", "PHNRNG", "HELICP", "APPLAU", "GUNSHT",
+};
+static const char *drum_set = "PERC,BIGCLAPS,CABASA,CLAVE,CLICK,COWBELL,CRASHCYM,DRSNARE1,HATTIP,"
+	"HIHAT2,LOWTUMBA,RIDEBELL,RIDEPING,TAMBORIN,TIMBALE,MEDCRASH";
+
+static int set_match(const char *name, const char *list)
+{
+	const char *p = list;
+	while (*p) {
+		int l = strcspn(p, ",");
+		if (!strncmp(name, p, l)) {
+			const char *r = name + l;
+			while (*r >= '0' && *r <= '9') r++;
+			if (!*r) return 1;
+		}
+		p += l;
+		if (*p == ',') p++;
+	}
 	return 0;
 }
 
-static void load_bank(const char *dir, const char *prefix)
+/* best library sample for program pg (128 = drums) and key, as mwwt chooses */
+static int zone_pick(int pg, int k)
 {
-	DIR *dd = opendir(dir);
-	struct dirent *e;
-	char fn[512];
-	if (!dd) return;
-	while ((e = readdir(dd)))
-		if (!strncmp(e->d_name, prefix, strlen(prefix))) {
-			sprintf(fn, "%s/%s", dir, e->d_name);
-			load_wav(fn);
-		}
-	closedir(dd);
+	int i, best = -1, bd = 9999;
+	const char *list = pg < 128 ? gm_set[pg] : drum_set;
+	for (i = 0; i < nidx; i++) {
+		struct sidx *x = &idx[i];
+		int d;
+		if (!set_match(x->name, list)) continue;
+		if (pg == 128 && !strcmp(x->name, "MEDCRASH") && k != 55) continue;
+		if (k >= x->lo && k <= x->hi) d = x->hi - x->lo;	/* inside: prefer narrow zones */
+		else if (pg == 128) continue;
+		else d = 200 + (k < x->lo ? x->lo - k : k - x->hi);
+		if (d < bd) { bd = d; best = i; }
+	}
+	return best;
 }
 
-static struct smp *pick(int key)
+static int shift_for(int src, int k)
 {
-	int i, best = -1, bd = 999;
-	for (i = 0; i < nbank; i++) {
-		int dd;
-		if (key >= bank[i].lo && key <= bank[i].hi) return &bank[i];
-		dd = key < bank[i].root ? bank[i].root - key : key - bank[i].root;
-		if (bank[i].root > key + 7) dd += 100;	/* can't pitch up far: prefer samples above */
-		if (dd < bd) { bd = dd; best = i; }
-	}
+	int up = k - idx[src].root, sh = 0;
+	while (up - 12 * sh > 7 && sh < 3) sh++;
+	return sh;
+}
+
+static int syn_need[129][128];		/* note counts per (program, key), set by the caller */
+static short zbank[129][128];		/* -> bank index, -1 unloaded */
+static int syn_missing;			/* notes whose sample didn't fit */
+
+/* Load the samples syn_need asks for, most-used first, into the DMA buffer.
+   Voices must be stopped (syn_all_off) first. */
+static void syn_load_needed(void)
+{
+	static struct { int src, shift, pg; long w; } want[2048];
+	int nw = 0, pg, k, i, j;
+	nbank = 0; npft = 0; ndata = 2048; syn_missing = 0;
+	for (pg = 0; pg < 129; pg++) for (k = 0; k < 128; k++) zbank[pg][k] = -1;
+	for (pg = 0; pg < 129; pg++)
+		for (k = 0; k < 128; k++) {
+			int src, sh;
+			if (!syn_need[pg][k] || (src = zone_pick(pg, k)) < 0) continue;
+			sh = pg == 128 ? 0 : shift_for(src, k);
+			for (i = 0; i < nw; i++) if (want[i].src == src && want[i].shift == sh) break;
+			if (i == nw) { if (nw == 2048) continue; want[nw].src = src; want[nw].shift = sh; want[nw].pg = pg; want[nw].w = 0; nw++; }
+			want[i].w += syn_need[pg][k];
+		}
+	for (i = 0; i < nw; i++)	/* sort by use, descending */
+		for (j = i + 1; j < nw; j++)
+			if (want[j].w > want[i].w) { long t; int u;
+				u = want[i].src; want[i].src = want[j].src; want[j].src = u;
+				u = want[i].shift; want[i].shift = want[j].shift; want[j].shift = u;
+				u = want[i].pg; want[i].pg = want[j].pg; want[j].pg = u;
+				t = want[i].w; want[i].w = want[j].w; want[j].w = t; }
+	for (i = 0; i < nw; i++)
+		if (load_wav(want[i].src, want[i].shift, want[i].pg) < 0) syn_missing += want[i].w;
+	for (pg = 0; pg < 129; pg++)
+		for (k = 0; k < 128; k++) {
+			int src, sh;
+			if (!syn_need[pg][k] || (src = zone_pick(pg, k)) < 0) continue;
+			sh = pg == 128 ? 0 : shift_for(src, k);
+			for (i = 0; i < nbank; i++) if (bank[i].src == src && bank[i].shift == sh) { zbank[pg][k] = (short)i; break; }
+		}
+}
+
+/* sample for a note: the planned one, else the nearest loaded sample of
+   the same program that can reach the key, else piano */
+static struct smp *pick(int pg, int k)
+{
+	int i, best = -1, bd = 9999, pass;
+	if (zbank[pg][k] >= 0) return &bank[zbank[pg][k]];
+	if (pg == 128) return 0;
+	for (pass = 0; pass < 2 && best < 0; pass++)
+		for (i = 0; i < nbank; i++) {
+			int d;
+			if (bank[i].pg == 128 || (pass == 0 && bank[i].pg != pg)) continue;
+			d = k < bank[i].root ? bank[i].root - k : k - bank[i].root;
+			if (bank[i].root < k - 7) d += 100;	/* can't pitch up that far */
+			if (d < bd) { bd = d; best = i; }
+		}
 	return best < 0 ? 0 : &bank[best];
+}
+
+/* name of the sample family a program plays with (for display) */
+static const char *syn_prog_sample(int pg)
+{
+	int i;
+	for (i = 0; i < nbank; i++) if (bank[i].pg == pg) return idx[bank[i].src].name;
+	return 0;
 }
 
 /* ---------------- voices ---------------- */
@@ -186,7 +364,7 @@ static struct voice vo[SYN_MAXV];
 static unsigned long agec;
 static unsigned short errident;		/* first nonzero DSP error seen */
 static double laststart;
-static int chvol[16], chexpr[16], chsus[16];
+static int chvol[16], chexpr[16], chsus[16], chprog[16];
 static unsigned long notes_played;
 
 /* GLOBAL+0xA: "VCBs changed". The DSP doesn't clear it while voices run,
@@ -222,7 +400,7 @@ static void voice_off(int i)
 static void syn_note_off(int c, int k)
 {
 	int i;
-	k += transpose;
+	if (c != 9) k += transpose;
 	for (i = 0; i < nv; i++)
 		if (vo[i].on && vo[i].chan == c && vo[i].key == k) {
 			if (chsus[c]) vo[i].sus = 1;
@@ -238,9 +416,9 @@ static void syn_note_on(int c, int k, int vel)
 	struct smp *s;
 	long pc;
 	if (vel == 0) { syn_note_off(c, k); return; }
-	if (c == 9 || chmute[c]) return;
-	k += transpose;
-	if (k < 0 || k > 127 || !(s = pick(k))) return;
+	if (chmute[c]) return;
+	if (c != 9) k += transpose;
+	if (k < 0 || k > 127 || !(s = pick(c == 9 ? 128 : chprog[c], k))) return;
 	for (i = 0; i < nv; i++)
 		if (vo[i].on && vo[i].chan == c && vo[i].key == k) { v = i; break; }
 	if (v < 0) for (i = 0; i < nv; i++) if (!vo[i].on && vo[i].age < oldest) { oldest = vo[i].age; v = i; }
@@ -248,6 +426,7 @@ static void syn_note_on(int c, int k, int vel)
 	if (v < 0) for (i = 0; i < nv; i++) if (vo[i].age < oldest) { oldest = vo[i].age; v = i; }
 	pc = ((long)(k - s->root) * 100 - s->fine) * 4096 / 1200;
 	if (pc > 0x0a00) pc = 0x0a00;	/* SYN22K's fetch limit */
+	if (pc < -0x3000) pc = -0x3000;
 	memset(b, 0, sizeof b);
 	b[0] = (unsigned short)voice_level(c, vel);
 	b[2] = 0x100;
@@ -265,7 +444,8 @@ static void syn_note_on(int c, int k, int vel)
 	dwrn(vcb0 + 2 * VCBW * v + 2, b, 15);
 	dwr(global + 0xa, 1);
 	laststart = now();
-	vo[v].on = 1; vo[v].chan = c; vo[v].key = k; vo[v].vel = vel; vo[v].sus = 0; vo[v].age = ++agec;
+	vo[v].on = c != 9;	/* drums are one-shots: they ring out and their voice is free to reuse */
+	vo[v].chan = c; vo[v].key = k; vo[v].vel = vel; vo[v].sus = 0; vo[v].age = ++agec;
 	notes_played++;
 	if (!errident) errident = drd(0x158);
 }
@@ -295,7 +475,7 @@ static void syn_release_chan(int c)
 static void syn_reset_chans(void)
 {
 	int i;
-	for (i = 0; i < 16; i++) { chvol[i] = 100; chexpr[i] = 127; chsus[i] = 0; }
+	for (i = 0; i < 16; i++) { chvol[i] = 100; chexpr[i] = 127; chsus[i] = 0; chprog[i] = 0; }
 }
 
 static void syn_control(int c, int n, int v)
@@ -326,9 +506,11 @@ static int syn_init(const char *symf, const char *dir)
 	if (nv > SYN_MAXV) nv = SYN_MAXV;
 	syn_reset_chans();
 	if (syn_nodsp) {	/* fake buffer, fake addresses */
-		size = 65536; phys = 0x700000;
+		size = 524288; phys = 0x700000;
+		nblk = 1; blkphys[0] = phys; blklen[0] = size;
 		buf = calloc(1, size);
-		load_bank(dir, "PIANO"); load_bank(dir, "PIAN2");
+		index_dir(dir);
+		if (!nidx) { sprintf(syn_err, "no samples in %s", dir); return -1; }
 		return 0;
 	}
 	if (load_syms(symf)) { sprintf(syn_err, "can't read %s", symf); return -1; }
@@ -340,14 +522,24 @@ static int syn_init(const char *symf, const char *dir)
 	}
 	if (iopl(3)) { sprintf(syn_err, "iopl failed (run as root)"); return -1; }
 	f = fopen("/proc/mwdma", "r");
-	if (!f || fscanf(f, "%lx %lx", &phys, &size) != 2) { sprintf(syn_err, "mwdma module not loaded"); if (f) fclose(f); return -1; }
-	fclose(f);
+	size = 0; nblk = 0;
+	while (f && nblk < MAXBLK && fscanf(f, "%lx %lx", &blkphys[nblk], &blklen[nblk]) == 2) size += blklen[nblk++];
+	if (f) fclose(f);
+	if (!nblk) { sprintf(syn_err, "mwdma module not loaded"); return -1; }
+	phys = blkphys[0];
 	fd = open("/dev/mem", O_RDWR);
-	buf = fd < 0 ? MAP_FAILED : mmap(0, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, phys);
-	if (buf == MAP_FAILED) { sprintf(syn_err, "can't map /dev/mem"); return -1; }
-	load_bank(dir, "PIANO");
-	load_bank(dir, "PIAN2");
-	if (!nbank) { sprintf(syn_err, "no samples in %s", dir); return -1; }
+	/* reserve one virtual range, then map each block into it in order */
+	buf = fd < 0 ? MAP_FAILED : mmap(0, size, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+	if (buf != MAP_FAILED) {
+		unsigned long off = 0;
+		for (i = 0; i < nblk; i++) {
+			if (mmap((char *)buf + off, blklen[i], PROT_READ | PROT_WRITE, MAP_SHARED | MAP_FIXED, fd, blkphys[i]) == MAP_FAILED) { buf = MAP_FAILED; break; }
+			off += blklen[i];
+		}
+	}
+	if (buf == MAP_FAILED) { sprintf(syn_err, "can't map the DMA buffer through /dev/mem"); return -1; }
+	index_dir(dir);
+	if (!nidx) { sprintf(syn_err, "no samples in %s", dir); return -1; }
 	memset(z, 0, sizeof z);
 	for (i = 0; i < nv; i++) {
 		z[0] = (unsigned short)(i + 1 < nv ? vcb0 + 2 * VCBW * (i + 1) : 0);
@@ -475,8 +667,28 @@ static void syn_event(const struct mev *e)
 	switch (e->st & 0xf0) {
 	case 0x80: syn_note_off(c, e->a); break;
 	case 0x90: syn_note_on(c, e->a, e->b); break;
+	case 0xc0: chprog[c] = e->a & 127; break;
 	case 0xb0: syn_control(c, e->a, e->b); break;
 	}
+}
+
+/* What a song needs: note counts per (program, key), then load them. */
+static void syn_plan_song(const struct song *sg)
+{
+	int prog[16], c;
+	long i;
+	memset(syn_need, 0, sizeof syn_need);
+	for (c = 0; c < 16; c++) prog[c] = 0;
+	for (i = 0; i < sg->nev; i++) {
+		const struct mev *e = &sg->ev[i];
+		c = e->st & 15;
+		if ((e->st & 0xf0) == 0xc0) prog[c] = e->a & 127;
+		else if ((e->st & 0xf0) == 0x90 && e->b) {
+			int k = e->a + (c == 9 ? 0 : transpose);
+			if (k >= 0 && k < 128) syn_need[c == 9 ? 128 : prog[c]][k]++;
+		}
+	}
+	syn_load_needed();
 }
 
 static const char *gm_names[128] = {

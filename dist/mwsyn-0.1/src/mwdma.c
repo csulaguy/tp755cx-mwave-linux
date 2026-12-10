@@ -2,13 +2,15 @@
  * mwdma.c - Linux 2.2 module: a physically contiguous buffer below 16 MB for
  * the Mwave DSP's ISA bus-master DMA (SYN22K fetches samples by physical
  * byte address). The pages are marked reserved so a root program can
- * mmap them through /dev/mem. /proc/mwdma prints "PHYS SIZE" in hex.
+ * mmap them through /dev/mem. /proc/mwdma prints "PHYS SIZE" in hex, one
+ * line per block; the first block is the one older tools use.
  *
- *   insmod mwdma.o [order=N]     N = log2(pages), default 4 (64 KB), max 5
+ *   insmod mwdma.o [order=N] [kb=K]
+ *     order: first block = 2^N pages (default 4 = 64 KB, max 5)
+ *     kb:    total wanted; more blocks (largest free first) are added
+ *            until it is reached, up to 64 blocks. The DSP addresses
+ *            samples page by page, so blocks needn't be adjacent.
  *   rmmod mwdma
- *
- * Several modules' worth of buffers are not needed for the first tests;
- * the sample bank comes later (and probably wants a bigger order or a list).
  */
 #define __NO_VERSION__
 #include <linux/config.h>
@@ -27,47 +29,74 @@
 char kernel_version[] = UTS_RELEASE;
 
 static int order = 4;
+static int kb = 0;
 MODULE_PARM(order, "i");
+MODULE_PARM(kb, "i");
 
-static unsigned long buf;
+#define MAXBLK 64
+static unsigned long blk[MAXBLK];
+static int blkord[MAXBLK], nblk;
 
 static int mwdma_read(char *page, char **start, off_t off, int count, int *eof, void *data)
 {
-	int n = sprintf(page, "%08lx %08lx\n", virt_to_phys((void *)buf), PAGE_SIZE << order);
+	int i, n = 0;
+	for (i = 0; i < nblk; i++)
+		n += sprintf(page + n, "%08lx %08lx\n", virt_to_phys((void *)blk[i]), PAGE_SIZE << blkord[i]);
 	*eof = 1;
 	return n;
 }
 
-int init_module(void)
+static void release(void)
 {
 	unsigned long p;
+	int i;
+	for (i = 0; i < nblk; i++) {
+		for (p = blk[i]; p < blk[i] + (PAGE_SIZE << blkord[i]); p += PAGE_SIZE)
+			clear_bit(PG_reserved, &mem_map[MAP_NR(p)].flags);
+		free_pages(blk[i], blkord[i]);
+	}
+	nblk = 0;
+}
+
+static int grab(int o)
+{
+	unsigned long b = __get_free_pages(GFP_KERNEL | GFP_DMA, o), p;
+	if (!b)
+		return 0;
+	memset((void *)b, 0, PAGE_SIZE << o);
+	for (p = b; p < b + (PAGE_SIZE << o); p += PAGE_SIZE)
+		set_bit(PG_reserved, &mem_map[MAP_NR(p)].flags);
+	blk[nblk] = b; blkord[nblk] = o; nblk++;
+	return 1;
+}
+
+int init_module(void)
+{
 	struct proc_dir_entry *e;
+	unsigned long total;
+	int o = 5;
 	if (order < 0 || order > 5)
 		return -EINVAL;
-	buf = __get_free_pages(GFP_KERNEL | GFP_DMA, order);
-	if (!buf)
+	if (!grab(order))
 		return -ENOMEM;
-	memset((void *)buf, 0, PAGE_SIZE << order);
-	for (p = buf; p < buf + (PAGE_SIZE << order); p += PAGE_SIZE)
-		set_bit(PG_reserved, &mem_map[MAP_NR(p)].flags);
+	total = PAGE_SIZE << order;
+	while (total < (unsigned long)kb * 1024 && nblk < MAXBLK && o >= 0) {
+		if (grab(o)) total += PAGE_SIZE << o;
+		else o--;
+	}
 	e = create_proc_entry("mwdma", 0444, 0);
 	if (!e) {
-		for (p = buf; p < buf + (PAGE_SIZE << order); p += PAGE_SIZE)
-			clear_bit(PG_reserved, &mem_map[MAP_NR(p)].flags);
-		free_pages(buf, order);
+		release();
 		return -ENOMEM;
 	}
 	e->read_proc = mwdma_read;
-	printk(KERN_INFO "mwdma: %lu bytes at phys %08lx\n", PAGE_SIZE << order,
-	       virt_to_phys((void *)buf));
+	printk(KERN_INFO "mwdma: %lu bytes in %d blocks, first at phys %08lx\n", total, nblk,
+	       virt_to_phys((void *)blk[0]));
 	return 0;
 }
 
 void cleanup_module(void)
 {
-	unsigned long p;
 	remove_proc_entry("mwdma", 0);
-	for (p = buf; p < buf + (PAGE_SIZE << order); p += PAGE_SIZE)
-		clear_bit(PG_reserved, &mem_map[MAP_NR(p)].flags);
-	free_pages(buf, order);
+	release();
 }

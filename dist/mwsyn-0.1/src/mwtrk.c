@@ -20,7 +20,7 @@
 #include <sys/types.h>
 #include "syneng.h"
 
-#define VERSION "0.2"
+#define VERSION "0.3"
 #define SYNCTL "/opt/mwave/syn/mwsynctl"
 #define W 80
 #define MAXH 60
@@ -539,6 +539,7 @@ static void seek_to(double t)
 	for (i = 0; i < song.nev && song.ev[i].t < t; i++) {
 		struct mev *e = &song.ev[i];
 		if ((e->st & 0xf0) == 0xb0) syn_control(e->st & 15, e->a, e->b);
+		else if ((e->st & 0xf0) == 0xc0) chprog[e->st & 15] = e->a & 127;
 		else if (e->st == 0xff && e->a == 0x51) cur_us = e->us;
 	}
 	pos = i;
@@ -562,6 +563,15 @@ static void transport_play(void)
 	basewall = now(); basesong = songt;
 }
 
+/* (re)load the song's instruments: voices must be silent while the buffer changes */
+static void load_samples(void)
+{
+	double t;
+	syn_all_off();
+	t = now(); while (now() - t < 0.03) ;
+	syn_plan_song(&song);
+}
+
 static int open_song(const char *fn)
 {
 	struct song s;
@@ -574,8 +584,10 @@ static int open_song(const char *fn)
 	strncpy(songpath, fn, sizeof songpath - 1);
 	build_pattern();
 	for (c = 0; c < 16; c++) vu[c] = 0;
+	load_samples();
 	seek_to(0);
-	status("%s: %d tracks, %ld events, %d:%02d", song.name, song.ntrk, song.nev, (int)song.len / 60, (int)song.len % 60);
+	if (syn_missing) status("%s: DMA buffer full, %d notes use stand-in samples", song.name, syn_missing);
+	else status("%s: %d samples, %lu of %lu KB", song.name, nbank, ndata * 2 / 1024, size / 1024);
 	return 0;
 }
 
@@ -725,7 +737,7 @@ static void draw_pattern(void)
 		int x = CX(c), used = have_song && song.used[c];
 		unsigned char a = c == sel ? T_SEL : chmute[c] ? A(RED, BLACK) : used ? T_HI : T_DIM;
 		at(x, 5, a);
-		if (c == 9) s_("Drm"); else pr(" %02d", c + 1);
+		if (c == 9) s_(" Dr"); else pr(" %02d", c + 1);
 		put(x + 3, 5, U_V, T_FRAME);
 		region(x, 5, 3, 1, R_CHAN, c);
 		region(x, PY, 3, PH, R_CHAN, c);
@@ -768,11 +780,14 @@ static void draw_pattern(void)
 	{
 		int p = have_song ? song.prog[sel] : -1, i, on = 0, line = 0;
 		char nm[12];
+		const char *sm = syn_prog_sample(sel == 9 ? 128 : p >= 0 ? p : 0);
 		at(RX + 7, 5, T_HI); pr("%2d", sel + 1);
 		if (sel == 9) strcpy(nm, "Drum kit");
 		else { strncpy(nm, gm_names[p >= 0 ? p : 0], 9); nm[9] = 0; }
 		at(RX, PY + line++, T_HI); s_(nm);
-		at(RX, PY + line++, T_DIM); s_(sel == 9 ? "(silent)" : "as piano");
+		at(RX, PY + line, T_DIM);
+		if (have_song && song.used[sel] && sm) { put(RX, PY + line, U_NOTE, A(CYAN, BLACK)); at(RX + 1, PY + line, T_DIM); pr("%.8s", sm); }
+		line++;
 		line++;
 		at(RX, PY + line, T_DIM); s_("notes"); at(RX + 6, PY + line++, T_TEXT); pr("%d", have_song ? song.used[sel] : 0);
 		at(RX, PY + line, T_DIM); s_("vol"); at(RX + 5, PY + line++, T_VAL); pr("%3d", chgain[sel]);
@@ -1140,8 +1155,8 @@ static void command(int cmd)
 	case C_VOICES: relink_voices(nv >= 16 ? 4 : nv + 4); status("%d voices", nv); break;
 	case C_VOLUP: set_master(gain + 0x7fff / 20); break;
 	case C_VOLDN: set_master(gain - 0x7fff / 20); break;
-	case C_TRUP: if (transpose < 12) { syn_release_chan(-1); transpose++; } break;
-	case C_TRDN: if (transpose > -24) { syn_release_chan(-1); transpose--; } break;
+	case C_TRUP: if (transpose < 12) { transpose++; if (have_song) { load_samples(); seek_to(songt); } } break;
+	case C_TRDN: if (transpose > -24) { transpose--; if (have_song) { load_samples(); seek_to(songt); } } break;
 	case C_SPUP: if (speed < 200) { basesong = songt; basewall = now(); speed += 5; } break;
 	case C_SPDN: if (speed > 25) { basesong = songt; basewall = now(); speed -= 5; } break;
 	case C_CHARSET:

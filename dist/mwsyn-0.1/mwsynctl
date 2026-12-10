@@ -24,7 +24,12 @@ up)
     echo "mwsynctl: another player (pid $p) is running; quit it first"; exit 1
   done
   echo $ME > $LOCK
-  grep -q '^mwdma ' /proc/modules || insmod $D/mwdma.o || exit 1
+  ./mwdmat mask >/dev/null 2>&1
+  # sample buffer: 512 KB in blocks; reload an older/smaller mwdma (DMA is masked, DSP idle)
+  if grep -q '^mwdma ' /proc/modules; then
+    [ `wc -l < /proc/mwdma` -gt 1 ] || { ./mwprobe --off >/dev/null 2>&1; rmmod mwdma; }
+  fi
+  grep -q '^mwdma ' /proc/modules || insmod $D/mwdma.o kb=512 >/dev/null || exit 1
   s() { awk -v n="$1" '$1==n {print $2}' $SYM; }
   h() { printf %x $((0x$1 + $2)); }
   SYN=`s TASK.SYN22K.dds`; INT=`s TASK.INT2244.dds`; VGPC=`s RES.VGPC`; SBUF=`s RES.SBUF`; IOUT=`s RES.IOUT`
