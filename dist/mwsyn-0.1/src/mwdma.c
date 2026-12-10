@@ -8,7 +8,8 @@
  *   insmod mwdma.o [order=N] [kb=K]
  *     order: first block = 2^N pages (default 4 = 64 KB, max 5)
  *     kb:    total wanted; more blocks (largest free first) are added
- *            until it is reached, up to 64 blocks. The DSP addresses
+ *            until it is reached, down to single pages, up to 1024
+ *            blocks. The DSP addresses
  *            samples page by page, so blocks needn't be adjacent.
  *   rmmod mwdma
  */
@@ -33,16 +34,19 @@ static int kb = 0;
 MODULE_PARM(order, "i");
 MODULE_PARM(kb, "i");
 
-#define MAXBLK 64
+#define MAXBLK 1024
 static unsigned long blk[MAXBLK];
 static int blkord[MAXBLK], nblk;
 
+/* one 18-byte line per block; read in pieces (1024 lines don't fit a page) */
+#define LINE 18
 static int mwdma_read(char *page, char **start, off_t off, int count, int *eof, void *data)
 {
-	int i, n = 0;
-	for (i = 0; i < nblk; i++)
+	int i = off / LINE, n = 0;
+	for (; i < nblk && n + LINE <= count; i++)
 		n += sprintf(page + n, "%08lx %08lx\n", virt_to_phys((void *)blk[i]), PAGE_SIZE << blkord[i]);
-	*eof = 1;
+	if (i >= nblk) *eof = 1;
+	*start = page;
 	return n;
 }
 

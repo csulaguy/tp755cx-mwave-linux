@@ -36,7 +36,7 @@ up)
     if grep -q '^mwdma ' /proc/modules; then
       [ `wc -l < /proc/mwdma` -gt 1 ] || { ./mwprobe --off >/dev/null 2>&1; rmmod mwdma; }
     fi
-    grep -q '^mwdma ' /proc/modules || insmod $D/mwdma.o kb=512 >/dev/null || exit 1
+    grep -q '^mwdma ' /proc/modules || { ./mwmemflush; insmod $D/mwdma.o kb=2048 >/dev/null; } || exit 1
     SYN=`s TASK.SYN22K.dds`; INT=`s TASK.INT2244.dds`; VGPC=`s RES.VGPC`; SBUF=`s RES.SBUF`; IOUT=`s RES.IOUT`
     PV=`s RES.PVGPC`; RING=`s RES.RING`; RSZ=`s RES.RING.size`
     ok=0
@@ -65,6 +65,18 @@ up)
   fi
   echo $M > $MODE
   chmod 666 /dev/dsp /dev/mixer 2>/dev/null
+  if [ $M = shared ]; then
+    # OSS sequencer + MIDI port, played by mwmidid on the synth
+    grep -q '^sound ' /proc/modules || modprobe sound >/dev/null 2>&1 || insmod sound >/dev/null 2>&1
+    if insmod $D/mwmidi.o >> $LOG 2>&1; then
+      Q=`awk '$2=="mwmidiq" {print $1}' /proc/devices`
+      rm -f /dev/mwmidiq; mknod /dev/mwmidiq c $Q 0; chmod 600 /dev/mwmidiq
+      chmod 666 /dev/sequencer /dev/music /dev/midi00 /dev/midi01 2>/dev/null
+      $D/mwmidid -s $SYM || echo "mwpcmctl: mwmidid didn't start, see /var/log/mwmidid.log"
+    else
+      echo "mwpcmctl: OSS MIDI port (mwmidi.o) didn't load, see $LOG and dmesg"
+    fi
+  fi
   if [ $M = shared ]; then echo "mwpcmctl: /dev/dsp, /dev/mixer and the wavetable synth (mwtrk, mwmidi) are up"
   else echo "mwpcmctl: /dev/dsp and /dev/mixer are up (no synth)"; fi
   ;;
@@ -72,7 +84,14 @@ down)
   # Only power off a DSP that mwpcmctl brought up: turning it off under a synth player
   # while its sample DMA is live can hang the machine.
   if ! grep -q '^mwdsp ' /proc/modules; then echo "mwpcmctl: not up (DSP left alone)"; exit 0; fi
+  for p in `pidof mwmidid`; do kill $p; done
+  n=0; while pidof mwmidid >/dev/null && [ $n -lt 10 ]; do sleep 1; n=$((n+1)); done
   if synth_owner; then echo "mwpcmctl: a synth player (pid `cat $LOCK`) is using the DSP; quit it first"; exit 1; fi
+  if grep -q '^mwmidi ' /proc/modules; then
+    rmmod mwmidi || { echo "mwpcmctl: a program has /dev/sequencer or /dev/midi open; close it first"; exit 1; }
+    rm -f /dev/mwmidiq
+    rmmod sound 2>/dev/null
+  fi
   rmmod mwdsp || { echo "mwpcmctl: /dev/dsp or /dev/mixer is in use; close the program first"; exit 1; }
   rm -f $MODE
   ./mwdmat mask >/dev/null 2>&1
@@ -82,7 +101,9 @@ down)
   ;;
 status)
   if grep -q '^mwdsp ' /proc/modules; then echo "up (`cat $MODE 2>/dev/null`)"; else echo "down"; fi
-  synth_owner && echo "synth in use by pid `cat $LOCK`"
+  synth_owner && echo "synth in use by pid `cat $LOCK` (`ps -o comm= -p \`cat $LOCK\``)"
+  grep -q '^mwmidi ' /proc/modules && echo "OSS MIDI: `cat /dev/sndstat 2>/dev/null | grep -i mwave | head -2 | tr '\n' ' '`"
+  tail -2 /var/log/mwmidid.log 2>/dev/null
   dmesg | grep mwdsp | tail -2
   ;;
 *) echo "usage: mwpcmctl up [--pcm-only] | down | status"; exit 2;;

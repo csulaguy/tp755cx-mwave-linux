@@ -351,3 +351,22 @@ User verdict on the result: "sounds a FUCKTON better".
   flute/clarinet 20-100 cents, top piano/organ/celesta/glock notes up to ~4 semitones
   ("a piano that needs tuning"). Fixed in syneng.h, softsyn.h and mwwt.c (le = cue + 1);
   rendered notes now measure within 2 cents.
+
+### OSS sequencer / MIDI port: mwmidi.o + mwmidid (2026-12-10)
+- mwmidi.o registers with sound.o like an MPU-401 board: OSS MIDI device (/dev/midi00, a
+  /dev/sequencer MIDI port) whose converter is OSS's std MIDI synth (so /dev/music lists a synth
+  "Mwave SYN22K"). Bytes are queued to /dev/mwmidiq (dynamic major); mwmidid (user space,
+  syneng) parses them and plays SYN22K. Without the daemon bytes are dropped.
+- 2.2 quirks: any module init failure shows as EBUSY; the sequencer only adds MIDI converters
+  as synths in mode 2 (/dev/music); woody has no /dev/music node (c 14 8).
+- GM bank (any program at any time): per program a middle-C zone sample and a high one
+  (decimated copy) so every note is reachable (SYN22K: down 3 octaves, up 7 semitones),
+  every drum, then other zones by weight. pick() never takes a sample that has to pitch up
+  more than 7 semitones if one can pitch down. Needs ~2 MB: mwdma now goes to 1024 blocks
+  down to single pages, and mwmemflush (touch most of RAM, exit) first pushes the page cache
+  out of the low 16 MB; without it only ~1.4 MB of ISA-reachable memory was free.
+- PFT pool may span several pages (pft_pages; a sample's run stays inside one page).
+- Bank build 36 s on the P75 -> cached in /var/cache/mwmidid.bank (valid while mwdma keeps
+  its blocks), reload 0.3 s. mwsynctl SIGUSR1s mwmidid so mwtrk/mwmidi can take the synth;
+  mwmidid also lets go after 10 s idle and takes it back on the next MIDI byte.
+- mwseqplay: MIDI file -> /dev/sequencer (SEQ_MIDIOUT, kernel-timed) or /dev/music (-m).

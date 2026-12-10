@@ -2,7 +2,7 @@
 CC = gcc
 CFLAGS = -O2
 KINC = /usr/src/kernel-headers-2.2.20/include
-all: mwprobe mwplay mwpeek mwdmat mwsyn mwtrk mwtrk-oss mwplayoss mwdma.o mwdsp.o
+all: mwprobe mwplay mwpeek mwdmat mwsyn mwtrk mwtrk-oss mwplayoss mwseqplay mwmidid mwmemflush mwdma.o mwdsp.o mwmidi.o
 mwprobe: mwprobe.c mwbios.c mwbios.h mwcfg.h mwhw.h
 	$(CC) $(CFLAGS) -o $@ mwprobe.c mwbios.c
 mwplay: mwplay.c mwhw.h
@@ -19,9 +19,17 @@ mwtrk-oss: mwtrk.c mwcommon.h softsyn.h
 	$(CC) $(CFLAGS) -DMWTRK_OSS -o $@ mwtrk.c -lm
 mwplayoss: mwplayoss.c
 	$(CC) $(CFLAGS) -o $@ mwplayoss.c -lm
+mwseqplay: mwseqplay.c mwcommon.h
+	$(CC) $(CFLAGS) -o $@ mwseqplay.c -lm
+mwmemflush: mwmemflush.c
+	$(CC) $(CFLAGS) -o $@ mwmemflush.c
+mwmidid: mwmidid.c syneng.h mwcommon.h mwhw.h
+	$(CC) $(CFLAGS) -o $@ mwmidid.c -lm
+mwmidi.o: mwmidi.c
+	$(CC) -D__KERNEL__ -DMODULE -O2 -fomit-frame-pointer -Wall -I$(KINC) -c mwmidi.c -o mwmidi.o
 mwdsp.o: mwdsp.c
 	$(CC) -D__KERNEL__ -DMODULE -O2 -fomit-frame-pointer -Wall -I$(KINC) -c mwdsp.c -o mwdsp.o
 mwdma.o: mwdma.c
 	$(CC) -D__KERNEL__ -DMODULE -O2 -fomit-frame-pointer -I$(KINC) -c mwdma.c -o mwdma.o
 clean:
-	rm -f mwprobe mwplay mwpeek mwdmat mwsyn mwtrk mwtrk-oss mwplayoss mwdma.o mwdsp.o
+	rm -f mwprobe mwplay mwpeek mwdmat mwsyn mwtrk mwtrk-oss mwplayoss mwseqplay mwmidid mwmemflush mwdma.o mwdsp.o mwmidi.o

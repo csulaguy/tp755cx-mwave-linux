@@ -15,6 +15,11 @@ up)
   if grep -q '^mwdsp ' /proc/modules && [ "`cat /var/run/mwave.mode 2>/dev/null`" != shared ]; then
     echo "mwsynctl: /dev/dsp is up without the synth ('mwpcmctl up --pcm-only'); run 'mwpcmctl down' first"; exit 1
   fi
+  # the OSS MIDI daemon gives the synth up on request
+  if [ -f $LOCK ] && [ "`cat $LOCK`" != "$ME" ] && [ "`ps -o comm= -p \`cat $LOCK\` 2>/dev/null`" = mwmidid ]; then
+    kill -USR1 `cat $LOCK` 2>/dev/null
+    n=0; while [ -f $LOCK ] && [ $n -lt 30 ]; do sleep 1; n=$((n+1)); [ $n -ge 4 ] && break; done
+  fi
   if [ -f $LOCK ]; then
     O=`cat $LOCK`
     if [ "$O" != "$ME" ] && kill -0 "$O" 2>/dev/null; then
@@ -34,7 +39,7 @@ up)
   if grep -q '^mwdma ' /proc/modules; then
     [ `wc -l < /proc/mwdma` -gt 1 ] || { ./mwprobe --off >/dev/null 2>&1; rmmod mwdma; }
   fi
-  grep -q '^mwdma ' /proc/modules || insmod $D/mwdma.o kb=512 >/dev/null || exit 1
+  grep -q '^mwdma ' /proc/modules || { ./mwmemflush; insmod $D/mwdma.o kb=2048 >/dev/null; } || exit 1
   s() { awk -v n="$1" '$1==n {print $2}' $SYM; }
   h() { printf %x $((0x$1 + $2)); }
   SYN=`s TASK.SYN22K.dds`; INT=`s TASK.INT2244.dds`; VGPC=`s RES.VGPC`; SBUF=`s RES.SBUF`; IOUT=`s RES.IOUT`

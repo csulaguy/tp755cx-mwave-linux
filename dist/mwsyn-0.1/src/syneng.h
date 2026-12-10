@@ -67,7 +67,7 @@ static void dwrn(unsigned long b, unsigned short *v, int n) { if (!syn_nodsp) mw
 /* ---------------- DMA buffer and samples ---------------- */
 static unsigned long phys, size;	/* phys: first block (PFT page) */
 static short *buf;			/* all blocks, mapped back to back */
-#define MAXBLK 64
+#define MAXBLK 1024
 static unsigned long blkphys[MAXBLK], blklen[MAXBLK];
 static int nblk;
 
@@ -80,12 +80,14 @@ static unsigned long phys_at(unsigned long off)	/* byte offset in buf -> physica
 	}
 	return 0;
 }
-static unsigned long npft, ndata = 2048;	/* words: PFT pool in page 0, data after */
+static int pft_pages = 1;		/* PFT pool size in 4 KB pages (a full GM bank needs ~3) */
+#define PFTW (2048UL * pft_pages)
+static unsigned long npft, ndata = 2048;	/* words: npft = PFT pool fill (3 words an entry), data after the pool */
 
 /* Loaded samples. shift = octaves pre-raised: SYN22K can only pitch a
    source up ~7 semitones, so high notes play from decimated copies. */
 struct smp { unsigned long pft; int nent, loopent, loopn, root, fine, src, shift, pg, oneshot, gadj; long words, attack; };	/* gadj: level correction for the 8-bit normalization */
-#define MAXBANK 256
+#define MAXBANK 512
 static struct smp bank[MAXBANK];
 static int nbank;
 
@@ -97,8 +99,8 @@ static int pft_add(long from, long to)	/* data words [from,to) relative to the s
 		unsigned long a = phys_at(2 * (ndata + from));
 		long w = (4096 - (a & 4095)) / 2;
 		if (w > to - from) w = to - from;
-		buf[3 * npft] = (short)(a & 0xffff); buf[3 * npft + 1] = (short)(a >> 16); buf[3 * npft + 2] = (short)w;
-		npft++; n++; from += w;
+		buf[npft] = (short)(a & 0xffff); buf[npft + 1] = (short)(a >> 16); buf[npft + 2] = (short)w;
+		npft += 3; n++; from += w;
 	}
 	return n;
 }
@@ -126,7 +128,7 @@ static int load_wav(int src, int shift, int pg)
 	FILE *f;
 	static unsigned char w[1 << 19];
 	unsigned char *p, *c, *d = 0;
-	long n, len = 0, ls = 0, le = 0, i, Dd = 1L << shift, D = 2L << shift, ny, S, olen, Lo = 0, nsamp, peak = 1;
+	long nent_max, n, len = 0, ls = 0, le = 0, i, Dd = 1L << shift, D = 2L << shift, ny, S, olen, Lo = 0, nsamp, peak = 1;
 	long *y;
 	int looped;
 	double scale;
@@ -173,7 +175,10 @@ static int load_wav(int src, int shift, int pg)
 	olen = nsamp / 2;
 	ny = (nsamp + 2) * Dd;
 	if (ny < len) ny = len;
-	if (ndata + olen + 16 > size / 2 || npft + 64 > 2048 / 3 || nbank >= MAXBANK) return -1;
+	/* a sample's PFT run must not cross a page (the pool's pages may be apart) */
+	nent_max = olen / 2048 + 4;
+	if (npft % 2048 + 3 * nent_max > 2048) npft = (npft / 2048 + 1) * 2048;
+	if (ndata + olen + 16 > size / 2 || npft + 3 * nent_max > PFTW || nbank >= MAXBANK) return -1;
 	if (!(y = malloc((ny + 8) * sizeof *y))) return -1;
 	for (i = 0; i < ny; i++) {
 		long j = i;
@@ -195,7 +200,7 @@ static int load_wav(int src, int shift, int pg)
 	}
 	free(y);
 	s.gadj = (int)floor(4096 * log(32767.0 / 127 * scale) / log(2.0) + 0.5);	/* level units to undo the boost */
-	s.pft = phys_at(6 * npft);
+	s.pft = phys_at(2 * npft);
 	s.loopent = pft_add(0, S / 2);
 	s.loopn = pft_add(S / 2, olen);
 	s.nent = s.loopent + s.loopn;
@@ -225,7 +230,7 @@ static void syn_load_needed(void)
 {
 	static struct { int src, shift, pg; long w; } want[2048];
 	int nw = 0, pg, k, i, j;
-	nbank = 0; npft = 0; ndata = 2048; syn_missing = 0;
+	nbank = 0; npft = 0; ndata = PFTW; syn_missing = 0;
 	for (pg = 0; pg < 129; pg++) for (k = 0; k < 128; k++) zbank[pg][k] = -1;
 	for (pg = 0; pg < 129; pg++)
 		for (k = 0; k < 128; k++) {
@@ -258,15 +263,19 @@ static void syn_load_needed(void)
    the same program that can reach the key, else piano */
 static struct smp *pick(int pg, int k)
 {
-	int i, best = -1, bd = 9999, pass;
+	/* the planned sample, else the closest loaded one that can reach k:
+	   SYN22K pitches down 3 octaves but up only 7 semitones */
+	int i, best = -1, bd = 99999, pass;
 	if (zbank[pg][k] >= 0) return &bank[zbank[pg][k]];
 	if (pg == 128) return 0;
 	for (pass = 0; pass < 2 && best < 0; pass++)
 		for (i = 0; i < nbank; i++) {
 			int d;
 			if (bank[i].pg == 128 || (pass == 0 && bank[i].pg != pg)) continue;
-			d = k < bank[i].root ? bank[i].root - k : k - bank[i].root;
-			if (bank[i].root < k - 7) d += 100;	/* can't pitch up that far */
+			d = bank[i].root - k;			/* semitones to pitch down (negative: up) */
+			if (d < -7) d = 1000 - d;		/* can't reach: last resort, least short */
+			else if (d > 36) d = 500 + d;		/* below the 3-octave floor */
+			else if (d < 0) d = -d;			/* a little up is fine */
 			if (d < bd) { bd = d; best = i; }
 		}
 	return best < 0 ? 0 : &bank[best];

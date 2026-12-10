@@ -38,6 +38,7 @@
 #include <linux/fs.h>
 #include <linux/errno.h>
 #include <linux/malloc.h>
+#include <linux/vmalloc.h>
 #include <linux/string.h>
 #include <linux/timer.h>
 #include <linux/poll.h>
@@ -499,14 +500,14 @@ int init_module(void)
 		return -ENODEV;
 	}
 	half = ringsz / 2;
-	kbuf = kmalloc(KFRAMES * 4, GFP_KERNEL);
-	if (!kbuf) return -ENOMEM;
+	kbuf = vmalloc(KFRAMES * 4);	/* not DMA: needn't be contiguous (mwdma takes the big blocks) */
+	if (!kbuf) { printk(KERN_ERR "mwdsp: out of memory\n"); return -ENOMEM; }
 	dwr(link, 0);	/* idle until someone plays */
 	apply_gain();
 	dsp_unit = register_sound_dsp(&dsp_fops, -1);
-	if (dsp_unit < 0) { kfree(kbuf); return dsp_unit; }
+	if (dsp_unit < 0) { printk(KERN_ERR "mwdsp: no free /dev/dsp unit (%d)\n", dsp_unit); vfree(kbuf); return dsp_unit; }
 	mix_unit = register_sound_mixer(&mix_fops, -1);
-	if (mix_unit < 0) { unregister_sound_dsp(dsp_unit); kfree(kbuf); return mix_unit; }
+	if (mix_unit < 0) { printk(KERN_ERR "mwdsp: no free /dev/mixer unit (%d)\n", mix_unit); unregister_sound_dsp(dsp_unit); vfree(kbuf); return mix_unit; }
 	printk(KERN_INFO "mwdsp: /dev/dsp (unit %d) and /dev/mixer (unit %d) on the Mwave DSP at %x\n", dsp_unit, mix_unit, io);
 	return 0;
 }
@@ -517,6 +518,6 @@ void cleanup_module(void)
 	dwr(link, 0);
 	unregister_sound_mixer(mix_unit);
 	unregister_sound_dsp(dsp_unit);
-	kfree(kbuf);
+	vfree(kbuf);
 	printk(KERN_INFO "mwdsp: unloaded (%lu underruns, %lu ring resyncs)\n", underruns, overruns);
 }
