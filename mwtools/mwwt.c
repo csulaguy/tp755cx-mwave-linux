@@ -3,7 +3,10 @@
  * Mixes on the host and writes a 22.05 kHz stereo 16-bit WAV to a file or a
  * pipe. Pipe it into mwplay to hear it through the Mwave DAC:
  *
- *   mwwt [-d SAMPLEDIR] [-v VOL%] [-o OUT.WAV] FILE.MID...
+ *   mwwt [-d SAMPLEDIR] [-v VOL%] [-o OUT.WAV] [-w TRACK.WAV [-W VOL%]] FILE.MID...
+ *
+ * -w mixes a WAV (any PCM rate, resampled) in from the start of the first
+ * MIDI file, for demos made as a MIDI score plus a recorded track.
  *   mwwt song.mid | mwplay 0x4e30 play.img play.sym --meio 0000,00ff - -q
  *
  * The samples (16-bit mono 22050 Hz WAVs from IBM's mwmidwin.exe) carry an
@@ -355,6 +358,78 @@ static void mix(short *out, int n)
 	}
 }
 
+/* ---------------- WAV track mixed alongside the MIDI (-w) ---------------- */
+static short *wt;		/* stereo frames at RATE */
+static long wtlen, wtpos;
+static double wtgain = 1.0;
+
+static int load_track(const char *fn)
+{
+	FILE *f = fopen(fn, "rb");
+	long n, i;
+	unsigned char *b, *p, *data = 0;
+	unsigned long dlen = 0;
+	int chn = 0, bits = 0, rate = 0;
+	if (!f) { perror(fn); return -1; }
+	fseek(f, 0, SEEK_END); n = ftell(f); fseek(f, 0, SEEK_SET);
+	b = malloc(n);
+	if (!b || fread(b, 1, n, f) != (size_t)n || n < 12 || memcmp(b, "RIFF", 4) || memcmp(b + 8, "WAVE", 4)) {
+		fprintf(stderr, "%s: not a WAV file\n", fn);
+		fclose(f);
+		return -1;
+	}
+	fclose(f);
+	for (p = b + 12; p + 8 <= b + n; ) {
+		unsigned long cl = le32(p + 4);
+		if (p + 8 + cl > b + n) cl = b + n - p - 8;
+		if (!memcmp(p, "fmt ", 4) && cl >= 16) {
+			if ((p[8] | (p[9] << 8)) != 1) { fprintf(stderr, "%s: only PCM WAV\n", fn); return -1; }
+			chn = p[10]; rate = le32(p + 12); bits = p[22];
+		} else if (!memcmp(p, "data", 4)) { data = p + 8; dlen = cl; }
+		p += 8 + cl + (cl & 1);
+	}
+	if (!data || (chn != 1 && chn != 2) || (bits != 8 && bits != 16) || rate < 4000) {
+		fprintf(stderr, "%s: need 8/16-bit mono/stereo PCM\n", fn);
+		return -1;
+	}
+	{
+		long src = dlen / (chn * bits / 8);
+		double step = (double)rate / RATE;
+		wtlen = (long)(src / step);
+		wt = malloc(wtlen * 2 * sizeof(short));
+		for (i = 0; i < wtlen; i++) {
+			double x = i * step;
+			long k = (long)x, c;
+			double fr = x - k;
+			for (c = 0; c < 2; c++) {
+				long cc = chn == 2 ? c : 0, k1 = k + 1 < src ? k + 1 : k;
+				double a, bb;
+				if (bits == 16) {
+					unsigned char *q = data + 2 * (k * chn + cc), *q1 = data + 2 * (k1 * chn + cc);
+					a = (short)(q[0] | (q[1] << 8)); bb = (short)(q1[0] | (q1[1] << 8));
+				} else {
+					a = (data[k * chn + cc] - 128) * 256.0; bb = (data[k1 * chn + cc] - 128) * 256.0;
+				}
+				wt[2 * i + c] = (short)(a + (bb - a) * fr);
+			}
+		}
+		fprintf(stderr, "%s: %d Hz %d-bit %s, %.1f s\n", fn, rate, bits, chn == 2 ? "stereo" : "mono", wtlen / (double)RATE);
+	}
+	free(b);
+	return 0;
+}
+
+static void add_track(short *buf, int n)
+{
+	int i;
+	for (i = 0; i < n && wtpos < wtlen; i++, wtpos++) {
+		long l = buf[2 * i] + (long)(wt[2 * wtpos] * wtgain);
+		long r = buf[2 * i + 1] + (long)(wt[2 * wtpos + 1] * wtgain);
+		buf[2 * i] = l > 32767 ? 32767 : l < -32768 ? -32768 : l;
+		buf[2 * i + 1] = r > 32767 ? 32767 : r < -32768 ? -32768 : r;
+	}
+}
+
 /* ---------------- output ---------------- */
 static FILE *out;
 static long frames_out;
@@ -381,6 +456,7 @@ static void render(long frames)
 	while (frames > 0 && !stop) {
 		int n = frames > BLOCK ? BLOCK : frames, i;
 		mix(buf, n);
+		if (wt) add_track(buf, n);
 		for (i = 0; i < 2 * n; i++) put16(b + 2 * i, (unsigned short)buf[i]);
 		if (fwrite(b, 4, n, out) != (size_t)n) { stop = 1; return; }
 		frames -= n;
@@ -520,18 +596,20 @@ static int play_midi(const char *fn)
 
 int main(int argc, char **argv)
 {
-	const char *dir = "/opt/mwave/samples", *ofn = 0;
+	const char *dir = "/opt/mwave/samples", *ofn = 0, *wfn = 0;
 	int i, nfile = 0;
 	for (i = 1; i < argc; i++) {
 		if (!strcmp(argv[i], "-d") && i + 1 < argc) dir = argv[++i];
 		else if (!strcmp(argv[i], "-o") && i + 1 < argc) ofn = argv[++i];
 		else if (!strcmp(argv[i], "-v") && i + 1 < argc) mastergain = atof(argv[++i]) / 100.0;
+		else if (!strcmp(argv[i], "-w") && i + 1 < argc) wfn = argv[++i];
+		else if (!strcmp(argv[i], "-W") && i + 1 < argc) wtgain = atof(argv[++i]) / 100.0;
 		else if (argv[i][0] == '-') {
-			fprintf(stderr, "usage: %s [-d SAMPLEDIR] [-v VOL%%] [-o OUT.WAV] FILE.MID...\n", argv[0]);
+			fprintf(stderr, "usage: %s [-d SAMPLEDIR] [-v VOL%%] [-o OUT.WAV] [-w TRACK.WAV [-W VOL%%]] FILE.MID...\n", argv[0]);
 			return 1;
 		} else nfile++;
 	}
-	if (!nfile) {
+	if (!nfile && !wfn) {
 		fprintf(stderr, "usage: %s [-d SAMPLEDIR] [-v VOL%%] [-o OUT.WAV] FILE.MID...\n", argv[0]);
 		return 1;
 	}
@@ -540,6 +618,7 @@ int main(int argc, char **argv)
 	load_bank(dir);
 	if (!nbank) return 1;
 	build_map();
+	if (wfn && load_track(wfn)) return 1;
 	signal(SIGINT, onsig);
 	signal(SIGPIPE, onsig);
 	out = ofn ? fopen(ofn, "wb") : stdout;
@@ -549,6 +628,7 @@ int main(int argc, char **argv)
 		if (argv[i][0] == '-') { i++; continue; }
 		play_midi(argv[i]);
 	}
+	while (wt && wtpos < wtlen && !stop) render(BLOCK);	/* rest of the WAV track */
 	if (ofn) {
 		fseek(out, 0, SEEK_SET);
 		write_header(frames_out * 4);
