@@ -239,3 +239,13 @@ samples fetched by DMA through DMARQST/SDMARQST) is not decoded yet.
   maxpak<<11, written by dspChangeDMA / at task load (not needed so far).
 - Pitch: with VCB+0xA = 0 the voice consumed ~250-300 samples/s, so the
   field is an absolute log pitch; calibration next.
+- **Hang (2026-12-10):** enabling ch7 cascade *before* mwplay reset/loaded
+  the DSP hard-hung the 755 (bus master holding the ISA bus during reset).
+  Never unmask ch7 while the DSP is reset or loading. The earlier
+  "intermittent" ERRIDENT 0100 at setup came from masking ch7 while SYN22K
+  was still streaming: the DSP bus-master state (and that error) survive
+  mwprobe --off/--on. End a run with mwprobe --off *before* masking, or
+  stop the voice first; after a real power cycle the state is clean.
+- Pitch sweep (syn10, before the hang): with the pitch field stepped
+  0 -> 0x6800 the voice barely advanced (DMA already stalled), so no
+  calibration yet.
