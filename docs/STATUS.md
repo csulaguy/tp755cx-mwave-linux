@@ -102,3 +102,40 @@ activate), run SBPRO.SCR, then drive OPL ports 0x388 from Linux (OSS opl3 /
 any Adlib player) or write the OPL register stream into FMCALC_INPUT directly.
 Demo songs: MIDI32/WIN/BLUES1.MID, JAZZ1.MID. Wavetable: MIDI32/DIR/SYN22K.DSP
 (pulls samples by DMA: DMARQST/SDMARQST).
+
+## 2026-12-10: GPC buffers decoded; FM synth runs on the DSP
+
+- **GPC buffers are hardware modulo rings.** A D-store pointer with bit 0
+  set wraps inside its size-aligned block (FM22OPL3's output pointer started
+  at 0x297F cycles 0x293F/0x297F; at an even 0x2900 it never wraps and runs
+  through memory until the OS dies with ERRIDENT 0002). CDDAC000's virtual
+  input wraps its DPTR modulo SIZEVGPC the same way (0x80/0x100/0x400 work,
+  0x4000 does not). The "ffff" initial pointers in module data are odd too.
+  So connecting a producer to a consumer = point both at one aligned ring
+  with the same odd pointer; the mwplay mirror trick is not needed.
+- GPCSYNC (OS NRT task, DDS = GPCASCB 0x0CB6) is not on any list after boot:
+  the manager links it. Request = 13 words at GPCASCB (DOSXAPI 31:157C):
+  {dst-partner slot, src-partner slot, src FM block, dst FM block,
+  max(+1C), rate (+20,+22), mask 2*|size|-1, src gpc, dst gpc, src+18,
+  dst+18, flag}; the flag (GPCASCB+0x18) is written last and cleared by
+  GPCSYNC. It processes the request but does not move pointers we can see;
+  we don't need it.
+- gpc chunk fields (DOSXAPI 39:2547): name, dir (0 out, 1 in, 3 virtual BIOS
+  input), size (words; negative = take the producer's), offset, +18, +1A,
+  rate, +1C/+1E per-frame counts, +20/+22, +24, protocol (2 = synchronous
+  stream, 4/16 = queue with a 4-word block {ptr, size bytes, per frame,
+  partner block}).
+- FMCALC3 (OPL register interpreter) takes one queue entry per register
+  write, (reg << 8) | data, on its bank 0 input; FMCALC +0x10/+0x12 point at
+  FMSYNTH's V_STRUCT_BANK0/1 (the ITCB connection).
+- FM22OPL3 writes mono into the odd (right) words of its stereo output;
+  IBM puts SBMIX22 after it. We add a second CDDAC virtual input reading the
+  same ring one word later. VGPC2 at byte 0x8000 killed the OS: keep D-store
+  reservations below 0x8000.
+- `mwtools/fmsetup.sh` builds FMCALC -> FMSYNTH -> INT2244 -> CDDAC000 from
+  fm2.img (mwlink.py with FM22OPL3, INT2244S, FMCALC3 and reserves VGPC,
+  FMBUF, IOUT, CMDQ, FAKEGPC, VGPC2, RING); `mwtools/mwfm` plays a MIDI file
+  (or --scale / --regs RR=VV / --off) by writing OPL2 registers to the queue.
+- **Never use SCHED_FIFO with sleeps under 2 ms on the 755** (2.2/2.4
+  nanosleep busy-waits for real-time tasks): an mwfm waiting on a dead DSP
+  locked up userspace and needed a reboot.

@@ -41,7 +41,7 @@ static int nsym;
 static unsigned short base;
 static volatile int stop;
 
-static int no_task, no_vgpc;
+static int no_task, no_vgpc, hold;
 
 static void onsig(int s) { (void)s; stop = 1; }
 
@@ -243,7 +243,7 @@ int main(int argc, char **argv)
 {
 	unsigned long ring, ringsz, vgpc, fmcd, dds, tcb, w, half, wraps = 0, overruns = 0;
 	int tn = 0, meio = 0, nextra = 0;
-	const char *extra[8], *pokes[16];
+	const char *extra[8], *pokes[32];
 	int npoke = 0;
 	unsigned short switch_lo = 0, switch_hi = 0;
 	unsigned short c, d0, fb[38];
@@ -266,8 +266,9 @@ int main(int argc, char **argv)
 		else if (!strcmp(argv[i], "-q")) verbose = 0;
 		else if (!strcmp(argv[i], "--no-task")) no_task = 1;
 		else if (!strcmp(argv[i], "--no-vgpc")) no_vgpc = 1;
+		else if (!strcmp(argv[i], "--hold")) hold = 1;
 		else if (!strcmp(argv[i], "--task") && i + 1 < argc && nextra < 8) extra[nextra++] = argv[++i];
-		else if (!strcmp(argv[i], "--poke") && i + 1 < argc && npoke < 16) pokes[npoke++] = argv[++i];
+		else if (!strcmp(argv[i], "--poke") && i + 1 < argc && npoke < 32) pokes[npoke++] = argv[++i];
 		else if (!strcmp(argv[i], "--meio") && i + 1 < argc) {
 			meio = 1;
 			if (sscanf(argv[++i], "%hx,%hx", &switch_lo, &switch_hi) != 2) {
@@ -421,6 +422,9 @@ int main(int argc, char **argv)
 		printf("\n  VGPC: %04x %04x %04x %04x\n", drd(vgpc), drd(vgpc + 2), drd(vgpc + 4), drd(vgpc + 6));
 		return 1;
 	}
+
+	/* --hold: leave everything linked and running, host does no streaming */
+	if (hold) return 0;
 
 	/* 6. stream */
 	signal(SIGINT, onsig);

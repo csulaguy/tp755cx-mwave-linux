@@ -95,7 +95,7 @@ class Linker:
         local = {}
         for s in m.segs:
             for n, v, f in s.pubs:
-                if f & ABS or s.is_equ:
+                if f & ABS or s.is_equ or s.size == 0:
                     local[n] = ("abs", v)
                 elif s.kind == "code":
                     local[n] = ("code", p.base[s.name] + v)
@@ -106,7 +106,7 @@ class Linker:
         segpub = {}
         for s in m.segs:
             for n, v, f in s.pubs:
-                if not (f & ABS or s.is_equ) and s.name in p.base:
+                if not (f & ABS or s.is_equ or s.size == 0) and s.name in p.base:
                     segpub[(s.name, n)] = p.base[s.name] + v
 
         owner = {}
