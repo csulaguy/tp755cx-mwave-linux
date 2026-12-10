@@ -1,0 +1,22 @@
+freemodule      meio
+freemodule      sbbios
+freemodule      vinter
+freemodule      vdecima
+freemodule      fmcalc
+freemodule      fmsynth
+freemodule      fmcalc2
+freemodule      fmsynth2
+freemodule      int2244
+freemodule      sbmixer
+freemodule      mixer22
+freemodule      mixer44
+freemodule      q22
+freemodule      reverb
+
+loadmodule      sboff.dsp       sboff   standby
+
+activate        sboff           active
+activate        sboff           standby
+
+freemodule      sboff
+

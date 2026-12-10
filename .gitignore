@@ -1,6 +1,8 @@
 # IBM's files: binaries, microcode (.DSP), samples, disk images and
-# disassembly listings of IBM code. Never commit any of it.
-/ibm/
+# disassembly listings of IBM code. The owner keeps them in this PRIVATE
+# repo as a backup (ibm/ and ibm-files/ are re-included at the end).
+# If this repo is ever made public, remove ibm/ and ibm-files/ from the
+# history first, and scrub personal details (email, LAN IPs, username).
 *.exe
 *.EXE
 *.DSP
@@ -29,3 +31,9 @@ __pycache__/
 probe*.txt
 mem*.txt
 mwtools/mwload
+
+# re-include IBM's files (private repo backup); keep build junk out
+!/ibm/**
+!/ibm-files/**
+/ibm/**/*.o
+/ibm/**/__pycache__/

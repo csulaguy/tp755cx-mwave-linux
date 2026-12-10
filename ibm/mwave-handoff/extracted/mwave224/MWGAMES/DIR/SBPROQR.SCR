@@ -1,0 +1,52 @@
+;Do card-specific MEIO commands
+do sbmeio01.scr
+
+loadmodule sbpbios.dsp  sbbios standby
+loadmodule vi22ms32.dsp vinter standby
+loadmodule fmcalc.dsp   fmcalc standby
+loadmodule fm22w1k.dsp  fmsynth standby
+loadmodule fmcalc.dsp   fmcalc2 standby
+loadmodule fm22w1k.dsp  fmsynth2 standby
+loadmodule int2244s.dsp int2244 standby
+loadmodule sbmix22.dsp  sbmixer standby
+loadmodule sbmix22.dsp  mixer22 standby
+loadmodule q22.dsp      q22     standby
+loadmodule reverb.dsp   reverb  active
+
+connectgpc sbbios SBPBIOS OPL2_OUTPUT fmcalc  FMCALC FMCALC_INPUT
+connectgpc sbbios SBPBIOS OPL3_OUTPUT fmcalc2 FMCALC FMCALC_INPUT
+connectgpc sbbios SBPBIOS WAVE_OUTPUT vinter VINTER VINTER_INPUT
+connectgpc vinter VINTER VINTER_OUTPUT sbmixer SBMIXER WAVE_INPUT
+connectgpc fmsynth FMSYNTH FM_SYNTH_OUTPUT mixer22 SBMIXER SYNTH_INPUT
+connectgpc fmsynth2 FMSYNTH FM_SYNTH_OUTPUT mixer22 SBMIXER WAVE_INPUT
+connectgpc mixer22 SBMIXER MIXER_OUTPUT sbmixer SBMIXER SYNTH_INPUT
+connectgpc sbmixer SBMIXER MIXER_OUTPUT q22 Q22 QSOUND_INPUT
+connectgpc q22 Q22 QSOUND_OUTPUT int2244 INT2244 INTERPOLATOR_INPUT
+connectgpc int2244 INT2244 INTERPOLATOR_OUTPUT reverb REVERB INPUT
+connectgpc reverb  REVERB  OUTPUT BIOS CDDAC_INPUT
+
+connectITCB fmsynth FMSYNTH VOICE_ITCB fmcalc FMCALC FMCALC_VOICE_ITCB
+connectITCB fmsynth2 FMSYNTH VOICE_ITCB fmcalc2 FMCALC FMCALC_VOICE_ITCB
+connectITCB vinter  VINTER SBTC sbbios SBPBIOS SBBIOS_VINTER_ITCB
+connectITCB sbmixer SBMIXER WAVECB sbbios SBPBIOS SBISR_PMIX_ITCB
+connectITCB sbbios  SBPBIOS MIXER_ITCB sbmixer SBMIXER MIXER_ITCB
+
+;                               N Left Right
+wds @mixer22 SBMIXER SYNTH_VOL  2 3FFF 0
+wds @mixer22 SBMIXER WAVE_VOL   2 0    3FFF
+
+do sbvol.scr
+do sbreverb.scr
+
+activate sbbios   active
+activate int2244  active
+activate sbmixer  active
+activate mixer22  active
+activate vinter   active
+activate fmsynth  active
+activate fmsynth2 active
+activate fmcalc   active
+activate fmcalc2  active
+activate q22      active
+activate reverb   active
+

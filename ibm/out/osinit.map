@@ -1,0 +1,125 @@
+module MWOSCHIK (MWOS2780.DSP)
+  I 0000-0294  oscode
+  I 0295-02b0  SDMA128
+  I 02b1-02f0  SYSSRV
+  I 02f1-0319  SYNC
+  I 031a-0329  PLCNTL
+  D 0000-0652  PDSEG  (bytes 0000)
+  D 065b-0667  PDSEG.1  (bytes 0cb6)
+  D 0670-0674  PDSEG.2  (bytes 0ce0)
+  task GPCSYNC   type 2 fm -      TCB byte 0ca6 DDS byte 0cb6 stnd I 02f1 actv I 02f1  list head byte 0626
+  task PLCNTL    type 2 fm -      TCB byte 0cd0 DDS byte 0ce0 stnd I 031a actv I 031a  list head byte 0626
+    CH_T_CYC   = 0000
+    ICYCCNTR   = 0000
+    PACKPTR    = 0002
+    DACADD     = 0004
+    FMIPS_C    = 0006
+    AIC1ADD    = 0006
+    AIC2ADD    = 0008
+    SDMA_CYC   = 0009
+    ISPCNTRL   = 000a
+    FMIPS_B    = 000c
+    TCO_CPF    = 0011
+    CINTCNT    = 0016
+    AIC2_CYC   = 001d
+    AIC1_CYC   = 001d
+    ADCADD     = 001e
+    ISPSTAT    = 0020
+    CDC16CW3   = 0032
+    DISR       = 0032
+    CDC16CW4   = 0034
+    AISR       = 0034
+    ACILSW     = 0036
+    ACIMSW     = 0038
+    MIDIRPTR   = 003a
+    MIDITPTR   = 003c
+    MIDITCNT   = 003e
+    ISPPCR2    = 0040
+    PMCLKDR    = 0042
+    PMINTER    = 0044
+    PMHALT     = 0046
+    ISPPCR3    = 004a
+    PORCNFIG   = 004c
+    PIOPORT    = 0050
+    CD_CYC     = 0051
+    SBCTLR1    = 0060
+    SBCTLR2    = 0062
+    MDMAPKTS   = 0080
+    IDMAPKTS   = 0080
+    FMIPS_A    = 0095
+    TDM2TCW    = 016c
+    TDM2RCW    = 016e
+    INITRTN    I 0082
+    SCHEDLER   I 0174
+    SYSRTN     I 0204
+    FM         I 0209
+    FMRTN      I 020a
+    AFMRTN     I 020a
+    NRTM2RTN   I 021f
+    NRTM1RTN   I 0263
+    DEACTVAT   I 028e
+    SDMARQST   I 0295
+    CMCP       I 02b1
+    CCP        I 02b2
+    QCP        I 02b4
+    CURCC      I 02b6
+    DMARQST    I 02cc
+    DMARQST2   I 02dc
+    IPCRQST    I 02ed
+    GPCSYNC    I 02f1
+    PLCNTROL   I 031a
+    FMPTR      D 0040 (byte 0080)
+    SYSDSPTR   D 0041 (byte 0082)
+    DONEINIT   D 0045 (byte 008a)
+    AICINT1    D 0048 (byte 0090)
+    AICINT2    D 0050 (byte 00a0)
+    CDINT      D 0058 (byte 00b0)
+    STRIDE     D 0080 (byte 0100)
+    CHARTIME   D 00a4 (byte 0148)
+    ACTIVATE   D 00a5 (byte 014a)
+    ACTLIST    D 00a6 (byte 014c)
+    ERRIDENT   D 00ac (byte 0158)
+    ERRILR     D 00ad (byte 015a)
+    OVINTERR   D 00ae (byte 015c)
+    DONERT     D 00af (byte 015e)
+    SB         D 00b0 (byte 0160)
+    AIC1SD     D 00b4 (byte 0168)
+    AIC1STAT   D 00b5 (byte 016a)
+    AIC2SD     D 00b6 (byte 016c)
+    AIC2STAT   D 00b7 (byte 016e)
+    CARV       D 00b8 (byte 0170)
+    SYSINT     D 00b9 (byte 0172)
+    CDDACBUF   D 0100 (byte 0200)
+    CDADCBUF   D 0180 (byte 0300)
+    AIC1BUF    D 0200 (byte 0400)
+    AIC2BUF    D 0280 (byte 0500)
+    ICCFLG     D 0303 (byte 0606)
+    NRT2FTCB   D 0305 (byte 060a)
+    NRT        D 0307 (byte 060e)
+    DMARPTR    D 0308 (byte 0610)
+    NINTFLG    D 030f (byte 061e)
+    LPCOUNT    D 0310 (byte 0620)
+    NRT1FTCB   D 0313 (byte 0626)
+    NRT2       D 0320 (byte 0640)
+    REMTFM     D 0347 (byte 068e)
+    REMTASK    D 0348 (byte 0690)
+    ICCERRDS   D 034a (byte 0694)
+    MIPO       D 034a (byte 0694)
+    DMALIST    D 03d1 (byte 07a2)
+    EOL        D 0651 (byte 0ca2)
+    GPCASCB    D 065b (byte 0cb6)
+    GPCSCB     D 065d (byte 0cba)
+    PLCB       D 0670 (byte 0ce0)
+module MWOSINIT (INIX0430.DSP)
+  I 032a-0473  CARDINIT
+  D 067d-0696  PDSEG  (bytes 0cfa)
+  task INIX0430  type 2 fm -      TCB byte 0cea DDS byte 0cfa stnd I 032a actv I 032a  list head byte 0626
+    INITCODE   I 032a
+    TA1        D 067d (byte 0cfa)
+    aic1ipl    D 067d (byte 0cfa)
+    TB1        D 067e (byte 0cfc)
+    CNTRL1     D 067f (byte 0cfe)
+    TA2        D 0680 (byte 0d00)
+    aic2ipl    D 0680 (byte 0d00)
+    TB2        D 0681 (byte 0d02)
+    CNTRL2     D 0682 (byte 0d04)

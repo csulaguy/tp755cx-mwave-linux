@@ -1,0 +1,25 @@
+;(C) Copyright IBM Corp. 1993
+;All rights reserved.
+;US Government Users Restricted Rights -
+;Use, duplication or disclosure restricted
+;by GSA ADP Schedule Contract with IBM Corp.
+
+[disks]
+    1 =. ,"Mwave Sound Driver", mwsound.drv
+
+[Installable.Drivers]
+
+; KEY           must be unique within the [Installable.Drivers section]
+; FILENAME      must be preceeded by correct path and disk mapping (see [disks])
+; TYPE(S)       must be comma separated and quoted for multiple types
+; DESCRIPTION   must match the exehdr description
+; VxD(S)        must be preceeded by correct path and disk mapping (see [disks])
+;                   multiple VxD's must be quoted and comma separated
+; DEFAULT(S)    are arbitrary
+
+; key    = filename, type(s), description, VxD(s), Default Params
+;
+
+        MWSOUND = 1:mwsound.drv,  "wave,aux",  "Mwave Sound",,
+
+

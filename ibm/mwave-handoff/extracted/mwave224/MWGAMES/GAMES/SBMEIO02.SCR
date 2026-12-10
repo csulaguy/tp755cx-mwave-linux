@@ -1,0 +1,9 @@
+;SBMEIO - Set MEIO for Thinkpad 755
+; 02 - Connect CD-ROM and Line-In to CD-ADC
+
+;Load MEIO and set switch bank settings for Thinkpad 755
+loadmodule meio0430.dsp meio active
+wds @meio MEIO CD_Request FFFF
+wds @meio MEIO MEIODATA   0000 0377
+wds @meio MEIO MEIO_CMD   2
+

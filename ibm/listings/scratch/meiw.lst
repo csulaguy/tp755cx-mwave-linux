@@ -1,0 +1,11 @@
+MEIW0430 | MEIO Device Driver for WINDOWS
+imports: MWWTTBLW, MWAGENT, mwave, KERNEL, USER
+seg1  CODE len=00fd5 alloc=00fd5 flags=1d50 exports=1
+    00bc WEP
+seg2  CODE len=013a1 alloc=013a1 flags=1d50 exports=0
+seg3  CODE len=01615 alloc=01615 flags=1d50 exports=1
+    12c2 DRIVERPROC
+seg4  CODE len=01cd3 alloc=01cd3 flags=1d50 exports=0
+seg5  CODE len=00a14 alloc=00a14 flags=1d50 exports=0
+seg6  DATA len=00f5e alloc=00f5e flags=0d71 exports=0
+seg7  DATA len=00f40 alloc=00f40 flags=0d71 exports=0

@@ -1,0 +1,2113 @@
+0000  c8 10 00 00        enter 0x10,0x0                      
+0004  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+0007  26 83 7f 02 00     cmp WORD PTR es:[bx+0x2],0x0        
+000c  74 0d              je 0x1b                             
+000e  c7 46 fe 00 00     mov WORD PTR [bp-0x2],0x0           
+0013  c7 46 fc 83 f0     mov WORD PTR [bp-0x4],0xf083        
+0018  e9 fe 00           jmp 0x119                           
+001b  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+001e  26 8b 47 0e        mov ax,WORD PTR es:[bx+0xe]         
+0022  26 8b 57 0c        mov dx,WORD PTR es:[bx+0xc]         
+0026  89 46 f2           mov WORD PTR [bp-0xe],ax            
+0029  89 56 f0           mov WORD PTR [bp-0x10],dx           
+002c  16                 push ss                             
+002d  8d 46 f8           lea ax,[bp-0x8]                     
+0030  50                 push ax                             
+0031  6a 00              push 0x0                            
+0033  6a 00              push 0x0                            
+0035  ff 76 f2           push WORD PTR [bp-0xe]              
+0038  52                 push dx                             
+0039  6a 00              push 0x0                            
+003b  ff 76 f2           push WORD PTR [bp-0xe]              
+003e  52                 push dx                             
+003f  26 c4 5f 38        les bx,DWORD PTR es:[bx+0x38]       
+0043  26 c4 5f 10        les bx,DWORD PTR es:[bx+0x10]       
+0047  26 ff 77 12        push WORD PTR es:[bx+0x12]          
+004b  26 ff 77 10        push WORD PTR es:[bx+0x10]          
+004f  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 38:03c2
+0054  83 c4 16           add sp,0x16                         
+0057  89 56 fe           mov WORD PTR [bp-0x2],dx            
+005a  89 46 fc           mov WORD PTR [bp-0x4],ax            
+005d  0b c2              or ax,dx                            
+005f  74 03              je 0x64                             
+0061  e9 b5 00           jmp 0x119                           
+0064  33 c9              xor cx,cx                           
+0066  bb 02 00           mov bx,0x2                          
+0069  8b 56 f2           mov dx,WORD PTR [bp-0xe]            
+006c  8b 46 f0           mov ax,WORD PTR [bp-0x10]           
+006f  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 1:158a
+0074  89 56 f2           mov WORD PTR [bp-0xe],dx            
+0077  89 46 f0           mov WORD PTR [bp-0x10],ax           
+007a  52                 push dx                             
+007b  50                 push ax                             
+007c  6a 01              push 0x1                            
+007e  16                 push ss                             
+007f  8d 46 f4           lea ax,[bp-0xc]                     
+0082  50                 push ax                             
+0083  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 18:0059
+0088  89 56 fe           mov WORD PTR [bp-0x2],dx            
+008b  89 46 fc           mov WORD PTR [bp-0x4],ax            
+008e  0b 46 fe           or ax,WORD PTR [bp-0x2]             
+0091  74 03              je 0x96                             
+0093  e9 83 00           jmp 0x119                           
+0096  ff 76 f0           push WORD PTR [bp-0x10]             
+0099  6a 00              push 0x0                            
+009b  ff 76 f6           push WORD PTR [bp-0xa]              
+009e  ff 76 f4           push WORD PTR [bp-0xc]              
+00a1  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 1:3976
+00a6  83 c4 08           add sp,0x8                          
+00a9  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+00ac  26 c4 5f 38        les bx,DWORD PTR es:[bx+0x38]       
+00b0  26 c4 5f 10        les bx,DWORD PTR es:[bx+0x10]       
+00b4  26 ff 77 12        push WORD PTR es:[bx+0x12]          
+00b8  26 ff 77 10        push WORD PTR es:[bx+0x10]          
+00bc  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+00bf  26 ff 77 20        push WORD PTR es:[bx+0x20]          
+00c3  26 ff 77 1e        push WORD PTR es:[bx+0x1e]          
+00c7  8b 46 f2           mov ax,WORD PTR [bp-0xe]            
+00ca  8b 56 f0           mov dx,WORD PTR [bp-0x10]           
+00cd  d1 f8              sar ax,1                            
+00cf  d1 da              rcr dx,1                            
+00d1  50                 push ax                             
+00d2  52                 push dx                             
+00d3  ff 76 f6           push WORD PTR [bp-0xa]              
+00d6  ff 76 f4           push WORD PTR [bp-0xc]              
+00d9  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 12:007b
+00de  89 56 fe           mov WORD PTR [bp-0x2],dx            
+00e1  89 46 fc           mov WORD PTR [bp-0x4],ax            
+00e4  ff 76 f6           push WORD PTR [bp-0xa]              
+00e7  ff 76 f4           push WORD PTR [bp-0xc]              
+00ea  ff 76 f2           push WORD PTR [bp-0xe]              
+00ed  ff 76 f0           push WORD PTR [bp-0x10]             
+00f0  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 18:0099
+00f5  0b c2              or ax,dx                            
+00f7  74 07              je 0x100                            
+00f9  33 d2              xor dx,dx                           
+00fb  b8 96 f0           mov ax,0xf096                       
+00fe  eb 1f              jmp 0x11f                           
+0100  8b 46 fc           mov ax,WORD PTR [bp-0x4]            
+0103  0b 46 fe           or ax,WORD PTR [bp-0x2]             
+0106  75 11              jne 0x119                           
+0108  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+010b  8b 46 fa           mov ax,WORD PTR [bp-0x6]            
+010e  8b 56 f8           mov dx,WORD PTR [bp-0x8]            
+0111  26 89 47 36        mov WORD PTR es:[bx+0x36],ax        
+0115  26 89 57 34        mov WORD PTR es:[bx+0x34],dx        
+0119  8b 56 fe           mov dx,WORD PTR [bp-0x2]            
+011c  8b 46 fc           mov ax,WORD PTR [bp-0x4]            
+011f  c9                 leave                               
+0120  cb                 retf                                
+0121  c8 10 00 00        enter 0x10,0x0                      
+0125  c7 46 fe 00 00     mov WORD PTR [bp-0x2],0x0           
+012a  c7 46 fc 00 00     mov WORD PTR [bp-0x4],0x0           
+012f  e9 3f 01           jmp 0x271                           
+0132  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+0135  26 8b 47 12        mov ax,WORD PTR es:[bx+0x12]        
+0139  26 8b 57 10        mov dx,WORD PTR es:[bx+0x10]        
+013d  89 46 fa           mov WORD PTR [bp-0x6],ax            
+0140  89 56 f8           mov WORD PTR [bp-0x8],dx            
+0143  1e                 push ds                             
+0144  68 e6 2e           push 0x2ee6                         
+0147  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+014a  26 ff 77 0a        push WORD PTR es:[bx+0xa]           
+014e  26 ff 77 08        push WORD PTR es:[bx+0x8]           
+0152  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 42:0000
+0157  83 c4 08           add sp,0x8                          
+015a  0b c0              or ax,ax                            
+015c  75 0c              jne 0x16a                           
+015e  c7 46 f6 00 00     mov WORD PTR [bp-0xa],0x0           
+0163  c7 46 f4 00 00     mov WORD PTR [bp-0xc],0x0           
+0168  eb 48              jmp 0x1b2                           
+016a  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+016d  26 8b 47 0c        mov ax,WORD PTR es:[bx+0xc]         
+0171  26 0b 47 0e        or ax,WORD PTR es:[bx+0xe]          
+0175  75 0c              jne 0x183                           
+0177  c7 46 fe 00 00     mov WORD PTR [bp-0x2],0x0           
+017c  c7 46 fc 11 00     mov WORD PTR [bp-0x4],0x11          
+0181  eb 24              jmp 0x1a7                           
+0183  16                 push ss                             
+0184  8d 46 f4           lea ax,[bp-0xc]                     
+0187  50                 push ax                             
+0188  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+018b  26 ff 77 0e        push WORD PTR es:[bx+0xe]           
+018f  26 ff 77 0c        push WORD PTR es:[bx+0xc]           
+0193  ff 76 08           push WORD PTR [bp+0x8]              
+0196  ff 76 06           push WORD PTR [bp+0x6]              
+0199  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 41:16bc
+019e  83 c4 0c           add sp,0xc                          
+01a1  89 56 fe           mov WORD PTR [bp-0x2],dx            
+01a4  89 46 fc           mov WORD PTR [bp-0x4],ax            
+01a7  8b 46 fc           mov ax,WORD PTR [bp-0x4]            
+01aa  0b 46 fe           or ax,WORD PTR [bp-0x2]             
+01ad  74 03              je 0x1b2                            
+01af  e9 cf 00           jmp 0x281                           
+01b2  1e                 push ds                             
+01b3  68 ec 2e           push 0x2eec                         
+01b6  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+01b9  26 ff 77 1e        push WORD PTR es:[bx+0x1e]          
+01bd  26 ff 77 1c        push WORD PTR es:[bx+0x1c]          
+01c1  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 42:0000
+01c6  83 c4 08           add sp,0x8                          
+01c9  0b c0              or ax,ax                            
+01cb  75 0c              jne 0x1d9                           
+01cd  c7 46 f2 00 00     mov WORD PTR [bp-0xe],0x0           
+01d2  c7 46 f0 00 00     mov WORD PTR [bp-0x10],0x0          
+01d7  eb 45              jmp 0x21e                           
+01d9  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+01dc  26 8b 47 20        mov ax,WORD PTR es:[bx+0x20]        
+01e0  26 0b 47 22        or ax,WORD PTR es:[bx+0x22]         
+01e4  75 0c              jne 0x1f2                           
+01e6  c7 46 fe 00 00     mov WORD PTR [bp-0x2],0x0           
+01eb  c7 46 fc 11 00     mov WORD PTR [bp-0x4],0x11          
+01f0  eb 24              jmp 0x216                           
+01f2  16                 push ss                             
+01f3  8d 46 f0           lea ax,[bp-0x10]                    
+01f6  50                 push ax                             
+01f7  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+01fa  26 ff 77 22        push WORD PTR es:[bx+0x22]          
+01fe  26 ff 77 20        push WORD PTR es:[bx+0x20]          
+0202  ff 76 08           push WORD PTR [bp+0x8]              
+0205  ff 76 06           push WORD PTR [bp+0x6]              
+0208  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 41:16bc
+020d  83 c4 0c           add sp,0xc                          
+0210  89 56 fe           mov WORD PTR [bp-0x2],dx            
+0213  89 46 fc           mov WORD PTR [bp-0x4],ax            
+0216  8b 46 fc           mov ax,WORD PTR [bp-0x4]            
+0219  0b 46 fe           or ax,WORD PTR [bp-0x2]             
+021c  75 63              jne 0x281                           
+021e  6a 00              push 0x0                            
+0220  6a 00              push 0x0                            
+0222  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+0225  26 ff 77 2a        push WORD PTR es:[bx+0x2a]          
+0229  26 ff 77 28        push WORD PTR es:[bx+0x28]          
+022d  ff 76 f2           push WORD PTR [bp-0xe]              
+0230  ff 76 f0           push WORD PTR [bp-0x10]             
+0233  26 ff 77 16        push WORD PTR es:[bx+0x16]          
+0237  26 ff 77 14        push WORD PTR es:[bx+0x14]          
+023b  ff 76 f6           push WORD PTR [bp-0xa]              
+023e  ff 76 f4           push WORD PTR [bp-0xc]              
+0241  90                 nop                                 
+0242  0e                 push cs                             
+0243  e8 c2 00           call 0x308                          
+0246  83 c4 14           add sp,0x14                         
+0249  89 56 fe           mov WORD PTR [bp-0x2],dx            
+024c  89 46 fc           mov WORD PTR [bp-0x4],ax            
+024f  0b c2              or ax,dx                            
+0251  75 2e              jne 0x281                           
+0253  ff 76 fa           push WORD PTR [bp-0x6]              
+0256  ff 76 f8           push WORD PTR [bp-0x8]              
+0259  ff 76 08           push WORD PTR [bp+0x8]              
+025c  ff 76 06           push WORD PTR [bp+0x6]              
+025f  90                 nop                                 
+0260  0e                 push cs                             
+0261  e8 25 00           call 0x289                          
+0264  83 c4 08           add sp,0x8                          
+0267  89 56 fe           mov WORD PTR [bp-0x2],dx            
+026a  89 46 fc           mov WORD PTR [bp-0x4],ax            
+026d  0b c2              or ax,dx                            
+026f  75 10              jne 0x281                           
+0271  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+0274  26 8b 47 10        mov ax,WORD PTR es:[bx+0x10]        
+0278  26 0b 47 12        or ax,WORD PTR es:[bx+0x12]         
+027c  74 03              je 0x281                            
+027e  e9 b1 fe           jmp 0x132                           
+0281  8b 56 fe           mov dx,WORD PTR [bp-0x2]            
+0284  8b 46 fc           mov ax,WORD PTR [bp-0x4]            
+0287  c9                 leave                               
+0288  cb                 retf                                
+0289  c8 0c 00 00        enter 0xc,0x0                       
+028d  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+0290  26 8b 47 10        mov ax,WORD PTR es:[bx+0x10]        
+0294  26 0b 47 12        or ax,WORD PTR es:[bx+0x12]         
+0298  75 06              jne 0x2a0                           
+029a  33 d2              xor dx,dx                           
+029c  33 c0              xor ax,ax                           
+029e  eb 66              jmp 0x306                           
+02a0  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+02a3  26 8b 47 12        mov ax,WORD PTR es:[bx+0x12]        
+02a7  26 8b 57 10        mov dx,WORD PTR es:[bx+0x10]        
+02ab  89 46 fa           mov WORD PTR [bp-0x6],ax            
+02ae  89 56 f8           mov WORD PTR [bp-0x8],dx            
+02b1  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+02b4  eb 0f              jmp 0x2c5                           
+02b6  8b 46 f6           mov ax,WORD PTR [bp-0xa]            
+02b9  8b 56 f4           mov dx,WORD PTR [bp-0xc]            
+02bc  89 46 fa           mov WORD PTR [bp-0x6],ax            
+02bf  89 56 f8           mov WORD PTR [bp-0x8],dx            
+02c2  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+02c5  26 8b 47 02        mov ax,WORD PTR es:[bx+0x2]         
+02c9  26 8b 17           mov dx,WORD PTR es:[bx]             
+02cc  89 46 f6           mov WORD PTR [bp-0xa],ax            
+02cf  89 56 f4           mov WORD PTR [bp-0xc],dx            
+02d2  8b 46 f6           mov ax,WORD PTR [bp-0xa]            
+02d5  8b 56 f4           mov dx,WORD PTR [bp-0xc]            
+02d8  3b 46 0c           cmp ax,WORD PTR [bp+0xc]            
+02db  75 d9              jne 0x2b6                           
+02dd  3b 56 0a           cmp dx,WORD PTR [bp+0xa]            
+02e0  75 d4              jne 0x2b6                           
+02e2  ff 76 fa           push WORD PTR [bp-0x6]              
+02e5  ff 76 f8           push WORD PTR [bp-0x8]              
+02e8  ff 76 0c           push WORD PTR [bp+0xc]              
+02eb  ff 76 0a           push WORD PTR [bp+0xa]              
+02ee  8b 46 06           mov ax,WORD PTR [bp+0x6]            
+02f1  05 10 00           add ax,0x10                         
+02f4  ff 76 08           push WORD PTR [bp+0x8]              
+02f7  50                 push ax                             
+02f8  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 44:0573
+02fd  83 c4 0c           add sp,0xc                          
+0300  89 56 fe           mov WORD PTR [bp-0x2],dx            
+0303  89 46 fc           mov WORD PTR [bp-0x4],ax            
+0306  c9                 leave                               
+0307  cb                 retf                                
+0308  c8 1c 00 00        enter 0x1c,0x0                      
+030c  c7 46 fe 00 00     mov WORD PTR [bp-0x2],0x0           
+0311  c7 46 fc 00 00     mov WORD PTR [bp-0x4],0x0           
+0316  8b 46 0e           mov ax,WORD PTR [bp+0xe]            
+0319  0b 46 10           or ax,WORD PTR [bp+0x10]            
+031c  74 12              je 0x330                            
+031e  c4 5e 0e           les bx,DWORD PTR [bp+0xe]           
+0321  26 81 3f 54 4b     cmp WORD PTR es:[bx],0x4b54         
+0326  74 08              je 0x330                            
+0328  33 d2              xor dx,dx                           
+032a  b8 0f 00           mov ax,0xf                          
+032d  e9 fe 04           jmp 0x82e                           
+0330  8b 46 06           mov ax,WORD PTR [bp+0x6]            
+0333  0b 46 08           or ax,WORD PTR [bp+0x8]             
+0336  74 0c              je 0x344                            
+0338  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+033b  26 81 3f 54 4b     cmp WORD PTR es:[bx],0x4b54         
+0340  74 02              je 0x344                            
+0342  eb e4              jmp 0x328                           
+0344  8b 46 06           mov ax,WORD PTR [bp+0x6]            
+0347  0b 46 08           or ax,WORD PTR [bp+0x8]             
+034a  75 53              jne 0x39f                           
+034c  8b 46 0e           mov ax,WORD PTR [bp+0xe]            
+034f  0b 46 10           or ax,WORD PTR [bp+0x10]            
+0352  75 0d              jne 0x361                           
+0354  c7 46 fe 00 00     mov WORD PTR [bp-0x2],0x0           
+0359  c7 46 fc 0f 00     mov WORD PTR [bp-0x4],0xf           
+035e  e9 ac 00           jmp 0x40d                           
+0361  16                 push ss                             
+0362  8d 46 e8           lea ax,[bp-0x18]                    
+0365  50                 push ax                             
+0366  c4 1e da 83        les bx,DWORD PTR ds:0x83da          
+036a  26 ff 77 02        push WORD PTR es:[bx+0x2]           
+036e  26 ff 37           push WORD PTR es:[bx]               
+0371  ff 76 0c           push WORD PTR [bp+0xc]              
+0374  ff 76 0a           push WORD PTR [bp+0xa]              
+0377  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 37:0978
+037c  83 c4 0c           add sp,0xc                          
+037f  89 56 fe           mov WORD PTR [bp-0x2],dx            
+0382  89 46 fc           mov WORD PTR [bp-0x4],ax            
+0385  0b 46 fe           or ax,WORD PTR [bp-0x2]             
+0388  74 03              je 0x38d                            
+038a  e9 80 00           jmp 0x40d                           
+038d  16                 push ss                             
+038e  8d 46 06           lea ax,[bp+0x6]                     
+0391  50                 push ax                             
+0392  c4 5e 0e           les bx,DWORD PTR [bp+0xe]           
+0395  26 ff 77 12        push WORD PTR es:[bx+0x12]          
+0399  26 ff 77 10        push WORD PTR es:[bx+0x10]          
+039d  eb 41              jmp 0x3e0                           
+039f  8b 46 0e           mov ax,WORD PTR [bp+0xe]            
+03a2  0b 46 10           or ax,WORD PTR [bp+0x10]            
+03a5  75 66              jne 0x40d                           
+03a7  16                 push ss                             
+03a8  8d 46 e8           lea ax,[bp-0x18]                    
+03ab  50                 push ax                             
+03ac  c4 1e da 83        les bx,DWORD PTR ds:0x83da          
+03b0  26 ff 77 02        push WORD PTR es:[bx+0x2]           
+03b4  26 ff 37           push WORD PTR es:[bx]               
+03b7  ff 76 14           push WORD PTR [bp+0x14]             
+03ba  ff 76 12           push WORD PTR [bp+0x12]             
+03bd  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 37:0978
+03c2  83 c4 0c           add sp,0xc                          
+03c5  89 56 fe           mov WORD PTR [bp-0x2],dx            
+03c8  89 46 fc           mov WORD PTR [bp-0x4],ax            
+03cb  0b 46 fe           or ax,WORD PTR [bp-0x2]             
+03ce  75 3d              jne 0x40d                           
+03d0  16                 push ss                             
+03d1  8d 46 0e           lea ax,[bp+0xe]                     
+03d4  50                 push ax                             
+03d5  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+03d8  26 ff 77 12        push WORD PTR es:[bx+0x12]          
+03dc  26 ff 77 10        push WORD PTR es:[bx+0x10]          
+03e0  26 c4 5f 10        les bx,DWORD PTR es:[bx+0x10]       
+03e4  26 ff 77 78        push WORD PTR es:[bx+0x78]          
+03e8  26 ff 77 76        push WORD PTR es:[bx+0x76]          
+03ec  c4 5e e8           les bx,DWORD PTR [bp-0x18]          
+03ef  26 ff 77 0a        push WORD PTR es:[bx+0xa]           
+03f3  26 ff 77 08        push WORD PTR es:[bx+0x8]           
+03f7  26 ff 77 0e        push WORD PTR es:[bx+0xe]           
+03fb  26 ff 77 0c        push WORD PTR es:[bx+0xc]           
+03ff  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 37:0a32
+0404  83 c4 14           add sp,0x14                         
+0407  89 56 fe           mov WORD PTR [bp-0x2],dx            
+040a  89 46 fc           mov WORD PTR [bp-0x4],ax            
+040d  8b 46 fc           mov ax,WORD PTR [bp-0x4]            
+0410  0b 46 fe           or ax,WORD PTR [bp-0x2]             
+0413  74 03              je 0x418                            
+0415  e9 10 04           jmp 0x828                           
+0418  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+041b  26 8b 47 12        mov ax,WORD PTR es:[bx+0x12]        
+041f  26 8b 57 10        mov dx,WORD PTR es:[bx+0x10]        
+0423  c4 5e 0e           les bx,DWORD PTR [bp+0xe]           
+0426  26 3b 47 12        cmp ax,WORD PTR es:[bx+0x12]        
+042a  75 06              jne 0x432                           
+042c  26 3b 57 10        cmp dx,WORD PTR es:[bx+0x10]        
+0430  74 08              je 0x43a                            
+0432  33 d2              xor dx,dx                           
+0434  b8 94 f0           mov ax,0xf094                       
+0437  e9 f4 03           jmp 0x82e                           
+043a  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+043d  26 ff 77 12        push WORD PTR es:[bx+0x12]          
+0441  26 ff 77 10        push WORD PTR es:[bx+0x10]          
+0445  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 44:1813
+044a  83 c4 04           add sp,0x4                          
+044d  89 56 fe           mov WORD PTR [bp-0x2],dx            
+0450  89 46 fc           mov WORD PTR [bp-0x4],ax            
+0453  0b c2              or ax,dx                            
+0455  74 03              je 0x45a                            
+0457  e9 ce 03           jmp 0x828                           
+045a  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+045d  26 83 7f 48 00     cmp WORD PTR es:[bx+0x48],0x0       
+0462  74 0a              je 0x46e                            
+0464  c4 5e 0e           les bx,DWORD PTR [bp+0xe]           
+0467  26 83 7f 48 00     cmp WORD PTR es:[bx+0x48],0x0       
+046c  75 08              jne 0x476                           
+046e  33 d2              xor dx,dx                           
+0470  b8 12 00           mov ax,0x12                         
+0473  e9 b8 03           jmp 0x82e                           
+0476  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+0479  26 8b 47 18        mov ax,WORD PTR es:[bx+0x18]        
+047d  26 0b 47 1a        or ax,WORD PTR es:[bx+0x1a]         
+0481  74 0d              je 0x490                            
+0483  c4 5e 0e           les bx,DWORD PTR [bp+0xe]           
+0486  26 8b 47 18        mov ax,WORD PTR es:[bx+0x18]        
+048a  26 0b 47 1a        or ax,WORD PTR es:[bx+0x1a]         
+048e  75 08              jne 0x498                           
+0490  33 d2              xor dx,dx                           
+0492  b8 01 f0           mov ax,0xf001                       
+0495  e9 96 03           jmp 0x82e                           
+0498  16                 push ss                             
+0499  8d 46 f8           lea ax,[bp-0x8]                     
+049c  50                 push ax                             
+049d  ff 76 0c           push WORD PTR [bp+0xc]              
+04a0  ff 76 0a           push WORD PTR [bp+0xa]              
+04a3  ff 76 08           push WORD PTR [bp+0x8]              
+04a6  ff 76 06           push WORD PTR [bp+0x6]              
+04a9  90                 nop                                 
+04aa  0e                 push cs                             
+04ab  e8 8b 0f           call 0x1439                         
+04ae  83 c4 0c           add sp,0xc                          
+04b1  89 56 fe           mov WORD PTR [bp-0x2],dx            
+04b4  89 46 fc           mov WORD PTR [bp-0x4],ax            
+04b7  0b c2              or ax,dx                            
+04b9  74 03              je 0x4be                            
+04bb  e9 6a 03           jmp 0x828                           
+04be  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+04c1  26 83 7f 02 00     cmp WORD PTR es:[bx+0x2],0x0        
+04c6  74 02              je 0x4ca                            
+04c8  eb 35              jmp 0x4ff                           
+04ca  16                 push ss                             
+04cb  8d 46 f4           lea ax,[bp-0xc]                     
+04ce  50                 push ax                             
+04cf  ff 76 14           push WORD PTR [bp+0x14]             
+04d2  ff 76 12           push WORD PTR [bp+0x12]             
+04d5  ff 76 10           push WORD PTR [bp+0x10]             
+04d8  ff 76 0e           push WORD PTR [bp+0xe]              
+04db  90                 nop                                 
+04dc  0e                 push cs                             
+04dd  e8 59 0f           call 0x1439                         
+04e0  83 c4 0c           add sp,0xc                          
+04e3  89 56 fe           mov WORD PTR [bp-0x2],dx            
+04e6  89 46 fc           mov WORD PTR [bp-0x4],ax            
+04e9  0b c2              or ax,dx                            
+04eb  74 03              je 0x4f0                            
+04ed  e9 38 03           jmp 0x828                           
+04f0  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+04f3  26 8b 47 02        mov ax,WORD PTR es:[bx+0x2]         
+04f7  25 01 00           and ax,0x1                          
+04fa  3d 01 00           cmp ax,0x1                          
+04fd  74 0d              je 0x50c                            
+04ff  c7 46 fe 00 00     mov WORD PTR [bp-0x2],0x0           
+0504  c7 46 fc 83 f0     mov WORD PTR [bp-0x4],0xf083        
+0509  e9 1c 03           jmp 0x828                           
+050c  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+050f  26 8b 47 28        mov ax,WORD PTR es:[bx+0x28]        
+0513  26 0b 47 2a        or ax,WORD PTR es:[bx+0x2a]         
+0517  74 02              je 0x51b                            
+0519  eb 12              jmp 0x52d                           
+051b  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+051e  26 83 7f 32 00     cmp WORD PTR es:[bx+0x32],0x0       
+0523  76 10              jbe 0x535                           
+0525  26 f7 47 30 18 00  test WORD PTR es:[bx+0x30],0x18     
+052b  74 08              je 0x535                            
+052d  33 d2              xor dx,dx                           
+052f  b8 84 f0           mov ax,0xf084                       
+0532  e9 f9 02           jmp 0x82e                           
+0535  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+0538  26 83 7f 0e 00     cmp WORD PTR es:[bx+0xe],0x0        
+053d  7f 2b              jg 0x56a                            
+053f  7c 07              jl 0x548                            
+0541  26 83 7f 0c 00     cmp WORD PTR es:[bx+0xc],0x0        
+0546  73 22              jae 0x56a                           
+0548  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+054b  26 8b 47 0e        mov ax,WORD PTR es:[bx+0xe]         
+054f  26 8b 57 0c        mov dx,WORD PTR es:[bx+0xc]         
+0553  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+0556  26 03 57 0c        add dx,WORD PTR es:[bx+0xc]         
+055a  26 13 47 0e        adc ax,WORD PTR es:[bx+0xe]         
+055e  0b c0              or ax,ax                            
+0560  7f 2a              jg 0x58c                            
+0562  7c 20              jl 0x584                            
+0564  0b d2              or dx,dx                            
+0566  73 24              jae 0x58c                           
+0568  eb 1a              jmp 0x584                           
+056a  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+056d  26 8b 47 0e        mov ax,WORD PTR es:[bx+0xe]         
+0571  26 8b 57 0c        mov dx,WORD PTR es:[bx+0xc]         
+0575  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+0578  26 3b 47 0e        cmp ax,WORD PTR es:[bx+0xe]         
+057c  75 06              jne 0x584                           
+057e  26 3b 57 0c        cmp dx,WORD PTR es:[bx+0xc]         
+0582  74 08              je 0x58c                            
+0584  33 d2              xor dx,dx                           
+0586  b8 93 f0           mov ax,0xf093                       
+0589  e9 a2 02           jmp 0x82e                           
+058c  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+058f  26 83 7f 1a 00     cmp WORD PTR es:[bx+0x1a],0x0       
+0594  74 1f              je 0x5b5                            
+0596  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+0599  26 83 7f 1a 00     cmp WORD PTR es:[bx+0x1a],0x0       
+059e  74 15              je 0x5b5                            
+05a0  26 8b 47 1a        mov ax,WORD PTR es:[bx+0x1a]        
+05a4  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+05a7  26 3b 47 1a        cmp ax,WORD PTR es:[bx+0x1a]        
+05ab  74 08              je 0x5b5                            
+05ad  33 d2              xor dx,dx                           
+05af  b8 82 f0           mov ax,0xf082                       
+05b2  e9 79 02           jmp 0x82e                           
+05b5  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+05b8  26 8b 47 30        mov ax,WORD PTR es:[bx+0x30]        
+05bc  89 46 e4           mov WORD PTR [bp-0x1c],ax           
+05bf  b9 04 00           mov cx,0x4                          
+05c2  bb 30 08           mov bx,0x830                        
+05c5  2e 8b 07           mov ax,WORD PTR cs:[bx]             
+05c8  3b 46 e4           cmp ax,WORD PTR [bp-0x1c]           
+05cb  74 07              je 0x5d4                            
+05cd  83 c3 02           add bx,0x2                          
+05d0  e2 f3              loop 0x5c5                          
+05d2  eb 55              jmp 0x629                           
+05d4  2e ff 67 08        jmp WORD PTR cs:[bx+0x8]            
+05d8  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+05db  26 83 7f 30 02     cmp WORD PTR es:[bx+0x30],0x2       
+05e0  74 4f              je 0x631                            
+05e2  26 83 7f 30 04     cmp WORD PTR es:[bx+0x30],0x4       
+05e7  74 48              je 0x631                            
+05e9  eb 3e              jmp 0x629                           
+05eb  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+05ee  26 83 7f 30 10     cmp WORD PTR es:[bx+0x30],0x10      
+05f3  74 3c              je 0x631                            
+05f5  26 83 7f 30 04     cmp WORD PTR es:[bx+0x30],0x4       
+05fa  74 35              je 0x631                            
+05fc  eb 2b              jmp 0x629                           
+05fe  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+0601  26 83 7f 30 04     cmp WORD PTR es:[bx+0x30],0x4       
+0606  74 29              je 0x631                            
+0608  eb 1f              jmp 0x629                           
+060a  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+060d  26 83 7f 30 02     cmp WORD PTR es:[bx+0x30],0x2       
+0612  74 1d              je 0x631                            
+0614  26 83 7f 30 04     cmp WORD PTR es:[bx+0x30],0x4       
+0619  74 16              je 0x631                            
+061b  26 83 7f 30 10     cmp WORD PTR es:[bx+0x30],0x10      
+0620  74 0f              je 0x631                            
+0622  26 83 7f 30 08     cmp WORD PTR es:[bx+0x30],0x8       
+0627  74 08              je 0x631                            
+0629  33 d2              xor dx,dx                           
+062b  b8 95 f0           mov ax,0xf095                       
+062e  e9 fd 01           jmp 0x82e                           
+0631  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+0634  26 8b 47 14        mov ax,WORD PTR es:[bx+0x14]        
+0638  26 0b 47 16        or ax,WORD PTR es:[bx+0x16]         
+063c  74 2f              je 0x66d                            
+063e  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+0641  26 8b 47 14        mov ax,WORD PTR es:[bx+0x14]        
+0645  26 0b 47 16        or ax,WORD PTR es:[bx+0x16]         
+0649  74 22              je 0x66d                            
+064b  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+064e  26 8b 47 16        mov ax,WORD PTR es:[bx+0x16]        
+0652  26 8b 57 14        mov dx,WORD PTR es:[bx+0x14]        
+0656  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+0659  26 3b 47 16        cmp ax,WORD PTR es:[bx+0x16]        
+065d  75 06              jne 0x665                           
+065f  26 3b 57 14        cmp dx,WORD PTR es:[bx+0x14]        
+0663  74 08              je 0x66d                            
+0665  33 d2              xor dx,dx                           
+0667  b8 92 f0           mov ax,0xf092                       
+066a  e9 c1 01           jmp 0x82e                           
+066d  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+0670  26 83 7f 30 02     cmp WORD PTR es:[bx+0x30],0x2       
+0675  75 32              jne 0x6a9                           
+0677  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+067a  26 83 7f 30 02     cmp WORD PTR es:[bx+0x30],0x2       
+067f  75 28              jne 0x6a9                           
+0681  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+0684  26 8b 47 20        mov ax,WORD PTR es:[bx+0x20]        
+0688  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+068b  26 3b 47 20        cmp ax,WORD PTR es:[bx+0x20]        
+068f  75 10              jne 0x6a1                           
+0691  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+0694  26 8b 47 22        mov ax,WORD PTR es:[bx+0x22]        
+0698  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+069b  26 3b 47 22        cmp ax,WORD PTR es:[bx+0x22]        
+069f  74 08              je 0x6a9                            
+06a1  33 d2              xor dx,dx                           
+06a3  b8 99 f0           mov ax,0xf099                       
+06a6  e9 85 01           jmp 0x82e                           
+06a9  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+06ac  26 c4 5f 38        les bx,DWORD PTR es:[bx+0x38]       
+06b0  26 c4 5f 14        les bx,DWORD PTR es:[bx+0x14]       
+06b4  26 8b 47 20        mov ax,WORD PTR es:[bx+0x20]        
+06b8  26 8b 57 1e        mov dx,WORD PTR es:[bx+0x1e]        
+06bc  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+06bf  26 03 57 10        add dx,WORD PTR es:[bx+0x10]        
+06c3  26 13 47 12        adc ax,WORD PTR es:[bx+0x12]        
+06c7  89 46 f2           mov WORD PTR [bp-0xe],ax            
+06ca  89 56 f0           mov WORD PTR [bp-0x10],dx           
+06cd  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+06d0  26 83 7f 02 03     cmp WORD PTR es:[bx+0x2],0x3        
+06d5  75 54              jne 0x72b                           
+06d7  26 8b 47 3c        mov ax,WORD PTR es:[bx+0x3c]        
+06db  26 0b 47 3e        or ax,WORD PTR es:[bx+0x3e]         
+06df  74 1f              je 0x700                            
+06e1  ff 76 f6           push WORD PTR [bp-0xa]              
+06e4  53                 push bx                             
+06e5  ff 76 10           push WORD PTR [bp+0x10]             
+06e8  ff 76 0e           push WORD PTR [bp+0xe]              
+06eb  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 24:19ad
+06f0  83 c4 08           add sp,0x8                          
+06f3  89 56 fe           mov WORD PTR [bp-0x2],dx            
+06f6  89 46 fc           mov WORD PTR [bp-0x4],ax            
+06f9  0b c2              or ax,dx                            
+06fb  74 03              je 0x700                            
+06fd  e9 28 01           jmp 0x828                           
+0700  ff 76 18           push WORD PTR [bp+0x18]             
+0703  ff 76 16           push WORD PTR [bp+0x16]             
+0706  16                 push ss                             
+0707  8d 46 ec           lea ax,[bp-0x14]                    
+070a  50                 push ax                             
+070b  ff 76 fa           push WORD PTR [bp-0x6]              
+070e  ff 76 f8           push WORD PTR [bp-0x8]              
+0711  16                 push ss                             
+0712  8d 46 f4           lea ax,[bp-0xc]                     
+0715  50                 push ax                             
+0716  90                 nop                                 
+0717  0e                 push cs                             
+0718  e8 90 07           call 0xeab                          
+071b  83 c4 10           add sp,0x10                         
+071e  89 56 fe           mov WORD PTR [bp-0x2],dx            
+0721  89 46 fc           mov WORD PTR [bp-0x4],ax            
+0724  0b c2              or ax,dx                            
+0726  74 3d              je 0x765                            
+0728  e9 fd 00           jmp 0x828                           
+072b  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+072e  26 c4 5f 38        les bx,DWORD PTR es:[bx+0x38]       
+0732  26 c4 5f 14        les bx,DWORD PTR es:[bx+0x14]       
+0736  26 8b 47 20        mov ax,WORD PTR es:[bx+0x20]        
+073a  26 8b 57 1e        mov dx,WORD PTR es:[bx+0x1e]        
+073e  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+0741  26 03 57 10        add dx,WORD PTR es:[bx+0x10]        
+0745  26 13 47 12        adc ax,WORD PTR es:[bx+0x12]        
+0749  89 46 ee           mov WORD PTR [bp-0x12],ax           
+074c  89 56 ec           mov WORD PTR [bp-0x14],dx           
+074f  8b 46 16           mov ax,WORD PTR [bp+0x16]           
+0752  0b 46 18           or ax,WORD PTR [bp+0x18]            
+0755  74 0e              je 0x765                            
+0757  c4 5e 16           les bx,DWORD PTR [bp+0x16]          
+075a  26 c7 47 02 00 00  mov WORD PTR es:[bx+0x2],0x0        
+0760  26 c7 07 00 00     mov WORD PTR es:[bx],0x0            
+0765  ff 76 ee           push WORD PTR [bp-0x12]             
+0768  ff 76 ec           push WORD PTR [bp-0x14]             
+076b  c4 5e 0e           les bx,DWORD PTR [bp+0xe]           
+076e  26 ff 77 32        push WORD PTR es:[bx+0x32]          
+0772  26 ff 77 30        push WORD PTR es:[bx+0x30]          
+0776  ff 76 f6           push WORD PTR [bp-0xa]              
+0779  ff 76 f4           push WORD PTR [bp-0xc]              
+077c  ff 76 f2           push WORD PTR [bp-0xe]              
+077f  ff 76 f0           push WORD PTR [bp-0x10]             
+0782  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+0785  26 ff 77 32        push WORD PTR es:[bx+0x32]          
+0789  26 ff 77 30        push WORD PTR es:[bx+0x30]          
+078d  ff 76 fa           push WORD PTR [bp-0x6]              
+0790  ff 76 f8           push WORD PTR [bp-0x8]              
+0793  90                 nop                                 
+0794  0e                 push cs                             
+0795  e8 e4 0d           call 0x157c                         
+0798  83 c4 18           add sp,0x18                         
+079b  89 56 fe           mov WORD PTR [bp-0x2],dx            
+079e  89 46 fc           mov WORD PTR [bp-0x4],ax            
+07a1  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+07a4  26 ff 47 32        inc WORD PTR es:[bx+0x32]           
+07a8  8b 46 f8           mov ax,WORD PTR [bp-0x8]            
+07ab  05 2c 00           add ax,0x2c                         
+07ae  ff 76 fa           push WORD PTR [bp-0x6]              
+07b1  50                 push ax                             
+07b2  26 8b 47 2c        mov ax,WORD PTR es:[bx+0x2c]        
+07b6  05 2c 00           add ax,0x2c                         
+07b9  26 ff 77 2e        push WORD PTR es:[bx+0x2e]          
+07bd  50                 push ax                             
+07be  8b 46 f4           mov ax,WORD PTR [bp-0xc]            
+07c1  05 2c 00           add ax,0x2c                         
+07c4  ff 76 f6           push WORD PTR [bp-0xa]              
+07c7  50                 push ax                             
+07c8  ff 76 f6           push WORD PTR [bp-0xa]              
+07cb  ff 76 f4           push WORD PTR [bp-0xc]              
+07ce  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 30:0120
+07d3  83 c4 10           add sp,0x10                         
+07d6  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+07d9  8b 46 fa           mov ax,WORD PTR [bp-0x6]            
+07dc  8b 56 f8           mov dx,WORD PTR [bp-0x8]            
+07df  26 89 47 2a        mov WORD PTR es:[bx+0x2a],ax        
+07e3  26 89 57 28        mov WORD PTR es:[bx+0x28],dx        
+07e7  26 83 7f 02 03     cmp WORD PTR es:[bx+0x2],0x3        
+07ec  75 3a              jne 0x828                           
+07ee  8b 46 fc           mov ax,WORD PTR [bp-0x4]            
+07f1  0b 46 fe           or ax,WORD PTR [bp-0x2]             
+07f4  75 32              jne 0x828                           
+07f6  c7 46 e6 ff ff     mov WORD PTR [bp-0x1a],0xffff       
+07fb  c4 5e 0e           les bx,DWORD PTR [bp+0xe]           
+07fe  26 ff 77 12        push WORD PTR es:[bx+0x12]          
+0802  26 ff 77 10        push WORD PTR es:[bx+0x10]          
+0806  8b 46 ee           mov ax,WORD PTR [bp-0x12]           
+0809  8b 56 ec           mov dx,WORD PTR [bp-0x14]           
+080c  83 ea 02           sub dx,0x2                          
+080f  1d 00 00           sbb ax,0x0                          
+0812  50                 push ax                             
+0813  52                 push dx                             
+0814  6a 00              push 0x0                            
+0816  6a 01              push 0x1                            
+0818  16                 push ss                             
+0819  8d 46 e6           lea ax,[bp-0x1a]                    
+081c  50                 push ax                             
+081d  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 12:007b
+0822  89 56 fe           mov WORD PTR [bp-0x2],dx            
+0825  89 46 fc           mov WORD PTR [bp-0x4],ax            
+0828  8b 56 fe           mov dx,WORD PTR [bp-0x2]            
+082b  8b 46 fc           mov ax,WORD PTR [bp-0x4]            
+082e  c9                 leave                               
+082f  cb                 retf                                
+0830  02 00              add al,BYTE PTR [bx+si]             
+0832  04 00              add al,0x0                          
+0834  08 00              or BYTE PTR [bx+si],al              
+0836  10 00              adc BYTE PTR [bx+si],al             
+0838  d8 05              fadd DWORD PTR [di]                 
+083a  fe 05              inc BYTE PTR [di]                   
+083c  0a 06 eb 05        or al,BYTE PTR ds:0x5eb             
+0840  c8 2e 00 00        enter 0x2e,0x0                      
+0844  56                 push si                             
+0845  8b 76 16           mov si,WORD PTR [bp+0x16]           
+0848  c7 46 fe 00 00     mov WORD PTR [bp-0x2],0x0           
+084d  c7 46 fc 00 00     mov WORD PTR [bp-0x4],0x0           
+0852  c7 46 e2 00 00     mov WORD PTR [bp-0x1e],0x0          
+0857  c7 46 e0 00 00     mov WORD PTR [bp-0x20],0x0          
+085c  c7 46 de 00 00     mov WORD PTR [bp-0x22],0x0          
+0861  c7 46 dc 00 00     mov WORD PTR [bp-0x24],0x0          
+0866  8b 46 0e           mov ax,WORD PTR [bp+0xe]            
+0869  0b 46 10           or ax,WORD PTR [bp+0x10]            
+086c  74 12              je 0x880                            
+086e  c4 5e 0e           les bx,DWORD PTR [bp+0xe]           
+0871  26 81 3f 54 4b     cmp WORD PTR es:[bx],0x4b54         
+0876  74 08              je 0x880                            
+0878  33 d2              xor dx,dx                           
+087a  b8 0f 00           mov ax,0xf                          
+087d  e9 c4 04           jmp 0xd44                           
+0880  8b 46 06           mov ax,WORD PTR [bp+0x6]            
+0883  0b 46 08           or ax,WORD PTR [bp+0x8]             
+0886  74 0a              je 0x892                            
+0888  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+088b  26 81 3f 54 4b     cmp WORD PTR es:[bx],0x4b54         
+0890  75 e6              jne 0x878                           
+0892  8b 46 06           mov ax,WORD PTR [bp+0x6]            
+0895  0b 46 08           or ax,WORD PTR [bp+0x8]             
+0898  75 75              jne 0x90f                           
+089a  8b 46 0e           mov ax,WORD PTR [bp+0xe]            
+089d  0b 46 10           or ax,WORD PTR [bp+0x10]            
+08a0  75 0d              jne 0x8af                           
+08a2  c7 46 fe 00 00     mov WORD PTR [bp-0x2],0x0           
+08a7  c7 46 fc 0f 00     mov WORD PTR [bp-0x4],0xf           
+08ac  e9 c1 00           jmp 0x970                           
+08af  16                 push ss                             
+08b0  8d 46 e4           lea ax,[bp-0x1c]                    
+08b3  50                 push ax                             
+08b4  c4 1e da 83        les bx,DWORD PTR ds:0x83da          
+08b8  26 ff 77 02        push WORD PTR es:[bx+0x2]           
+08bc  26 ff 37           push WORD PTR es:[bx]               
+08bf  ff 76 0c           push WORD PTR [bp+0xc]              
+08c2  ff 76 0a           push WORD PTR [bp+0xa]              
+08c5  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 37:0978
+08ca  83 c4 0c           add sp,0xc                          
+08cd  89 56 fe           mov WORD PTR [bp-0x2],dx            
+08d0  89 46 fc           mov WORD PTR [bp-0x4],ax            
+08d3  0b 46 fe           or ax,WORD PTR [bp-0x2]             
+08d6  74 03              je 0x8db                            
+08d8  e9 95 00           jmp 0x970                           
+08db  16                 push ss                             
+08dc  8d 46 06           lea ax,[bp+0x6]                     
+08df  50                 push ax                             
+08e0  c4 5e e4           les bx,DWORD PTR [bp-0x1c]          
+08e3  26 ff 77 0a        push WORD PTR es:[bx+0xa]           
+08e7  26 ff 77 08        push WORD PTR es:[bx+0x8]           
+08eb  c4 5e 0e           les bx,DWORD PTR [bp+0xe]           
+08ee  26 c4 5f 10        les bx,DWORD PTR es:[bx+0x10]       
+08f2  26 ff 77 78        push WORD PTR es:[bx+0x78]          
+08f6  26 ff 77 76        push WORD PTR es:[bx+0x76]          
+08fa  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 41:16bc
+08ff  83 c4 0c           add sp,0xc                          
+0902  89 56 fe           mov WORD PTR [bp-0x2],dx            
+0905  89 46 fc           mov WORD PTR [bp-0x4],ax            
+0908  0b 46 fe           or ax,WORD PTR [bp-0x2]             
+090b  74 63              je 0x970                            
+090d  eb 61              jmp 0x970                           
+090f  8b 46 0e           mov ax,WORD PTR [bp+0xe]            
+0912  0b 46 10           or ax,WORD PTR [bp+0x10]            
+0915  75 59              jne 0x970                           
+0917  16                 push ss                             
+0918  8d 46 e4           lea ax,[bp-0x1c]                    
+091b  50                 push ax                             
+091c  c4 1e da 83        les bx,DWORD PTR ds:0x83da          
+0920  26 ff 77 02        push WORD PTR es:[bx+0x2]           
+0924  26 ff 37           push WORD PTR es:[bx]               
+0927  ff 76 14           push WORD PTR [bp+0x14]             
+092a  ff 76 12           push WORD PTR [bp+0x12]             
+092d  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 37:0978
+0932  83 c4 0c           add sp,0xc                          
+0935  89 56 fe           mov WORD PTR [bp-0x2],dx            
+0938  89 46 fc           mov WORD PTR [bp-0x4],ax            
+093b  0b 46 fe           or ax,WORD PTR [bp-0x2]             
+093e  75 30              jne 0x970                           
+0940  16                 push ss                             
+0941  8d 46 0e           lea ax,[bp+0xe]                     
+0944  50                 push ax                             
+0945  c4 5e e4           les bx,DWORD PTR [bp-0x1c]          
+0948  26 ff 77 0a        push WORD PTR es:[bx+0xa]           
+094c  26 ff 77 08        push WORD PTR es:[bx+0x8]           
+0950  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+0953  26 c4 5f 10        les bx,DWORD PTR es:[bx+0x10]       
+0957  26 ff 77 78        push WORD PTR es:[bx+0x78]          
+095b  26 ff 77 76        push WORD PTR es:[bx+0x76]          
+095f  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 41:16bc
+0964  83 c4 0c           add sp,0xc                          
+0967  89 56 fe           mov WORD PTR [bp-0x2],dx            
+096a  89 46 fc           mov WORD PTR [bp-0x4],ax            
+096d  0b 46 fe           or ax,WORD PTR [bp-0x2]             
+0970  8b 46 fc           mov ax,WORD PTR [bp-0x4]            
+0973  0b 46 fe           or ax,WORD PTR [bp-0x2]             
+0976  74 03              je 0x97b                            
+0978  e9 c3 03           jmp 0xd3e                           
+097b  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+097e  26 8b 47 18        mov ax,WORD PTR es:[bx+0x18]        
+0982  26 0b 47 1a        or ax,WORD PTR es:[bx+0x1a]         
+0986  74 0d              je 0x995                            
+0988  c4 5e 0e           les bx,DWORD PTR [bp+0xe]           
+098b  26 8b 47 18        mov ax,WORD PTR es:[bx+0x18]        
+098f  26 0b 47 1a        or ax,WORD PTR es:[bx+0x1a]         
+0993  75 08              jne 0x99d                           
+0995  33 d2              xor dx,dx                           
+0997  b8 01 f0           mov ax,0xf001                       
+099a  e9 a7 03           jmp 0xd44                           
+099d  16                 push ss                             
+099e  8d 46 f8           lea ax,[bp-0x8]                     
+09a1  50                 push ax                             
+09a2  ff 76 0c           push WORD PTR [bp+0xc]              
+09a5  ff 76 0a           push WORD PTR [bp+0xa]              
+09a8  ff 76 08           push WORD PTR [bp+0x8]              
+09ab  ff 76 06           push WORD PTR [bp+0x6]              
+09ae  90                 nop                                 
+09af  0e                 push cs                             
+09b0  e8 86 0a           call 0x1439                         
+09b3  83 c4 0c           add sp,0xc                          
+09b6  89 56 fe           mov WORD PTR [bp-0x2],dx            
+09b9  89 46 fc           mov WORD PTR [bp-0x4],ax            
+09bc  0b c2              or ax,dx                            
+09be  74 03              je 0x9c3                            
+09c0  e9 7b 03           jmp 0xd3e                           
+09c3  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+09c6  26 83 7f 02 00     cmp WORD PTR es:[bx+0x2],0x0        
+09cb  75 55              jne 0xa22                           
+09cd  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+09d0  26 ff 77 12        push WORD PTR es:[bx+0x12]          
+09d4  26 ff 77 10        push WORD PTR es:[bx+0x10]          
+09d8  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 44:1813
+09dd  83 c4 04           add sp,0x4                          
+09e0  89 56 fe           mov WORD PTR [bp-0x2],dx            
+09e3  89 46 fc           mov WORD PTR [bp-0x4],ax            
+09e6  0b c2              or ax,dx                            
+09e8  74 03              je 0x9ed                            
+09ea  e9 51 03           jmp 0xd3e                           
+09ed  16                 push ss                             
+09ee  8d 46 f4           lea ax,[bp-0xc]                     
+09f1  50                 push ax                             
+09f2  ff 76 14           push WORD PTR [bp+0x14]             
+09f5  ff 76 12           push WORD PTR [bp+0x12]             
+09f8  ff 76 10           push WORD PTR [bp+0x10]             
+09fb  ff 76 0e           push WORD PTR [bp+0xe]              
+09fe  90                 nop                                 
+09ff  0e                 push cs                             
+0a00  e8 36 0a           call 0x1439                         
+0a03  83 c4 0c           add sp,0xc                          
+0a06  89 56 fe           mov WORD PTR [bp-0x2],dx            
+0a09  89 46 fc           mov WORD PTR [bp-0x4],ax            
+0a0c  0b c2              or ax,dx                            
+0a0e  74 03              je 0xa13                            
+0a10  e9 2b 03           jmp 0xd3e                           
+0a13  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+0a16  26 8b 47 02        mov ax,WORD PTR es:[bx+0x2]         
+0a1a  25 01 00           and ax,0x1                          
+0a1d  3d 01 00           cmp ax,0x1                          
+0a20  74 0d              je 0xa2f                            
+0a22  c7 46 fe 00 00     mov WORD PTR [bp-0x2],0x0           
+0a27  c7 46 fc 83 f0     mov WORD PTR [bp-0x4],0xf083        
+0a2c  e9 0f 03           jmp 0xd3e                           
+0a2f  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+0a32  26 83 7f 02 03     cmp WORD PTR es:[bx+0x2],0x3        
+0a37  75 25              jne 0xa5e                           
+0a39  8b 46 f6           mov ax,WORD PTR [bp-0xa]            
+0a3c  8b 56 f4           mov dx,WORD PTR [bp-0xc]            
+0a3f  89 46 ea           mov WORD PTR [bp-0x16],ax           
+0a42  89 56 e8           mov WORD PTR [bp-0x18],dx           
+0a45  ff 76 fa           push WORD PTR [bp-0x6]              
+0a48  ff 76 f8           push WORD PTR [bp-0x8]              
+0a4b  16                 push ss                             
+0a4c  8d 46 f4           lea ax,[bp-0xc]                     
+0a4f  50                 push ax                             
+0a50  90                 nop                                 
+0a51  0e                 push cs                             
+0a52  e8 86 0a           call 0x14db                         
+0a55  83 c4 08           add sp,0x8                          
+0a58  89 56 fe           mov WORD PTR [bp-0x2],dx            
+0a5b  89 46 fc           mov WORD PTR [bp-0x4],ax            
+0a5e  8b 46 fc           mov ax,WORD PTR [bp-0x4]            
+0a61  0b 46 fe           or ax,WORD PTR [bp-0x2]             
+0a64  74 03              je 0xa69                            
+0a66  e9 d5 02           jmp 0xd3e                           
+0a69  33 c9              xor cx,cx                           
+0a6b  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+0a6e  26 8b 47 2e        mov ax,WORD PTR es:[bx+0x2e]        
+0a72  26 8b 57 2c        mov dx,WORD PTR es:[bx+0x2c]        
+0a76  89 46 f2           mov WORD PTR [bp-0xe],ax            
+0a79  89 56 f0           mov WORD PTR [bp-0x10],dx           
+0a7c  8b 46 f0           mov ax,WORD PTR [bp-0x10]           
+0a7f  0b 46 f2           or ax,WORD PTR [bp-0xe]             
+0a82  74 41              je 0xac5                            
+0a84  8b 46 f2           mov ax,WORD PTR [bp-0xe]            
+0a87  8b 56 f0           mov dx,WORD PTR [bp-0x10]           
+0a8a  89 46 ee           mov WORD PTR [bp-0x12],ax           
+0a8d  89 56 ec           mov WORD PTR [bp-0x14],dx           
+0a90  c4 5e f0           les bx,DWORD PTR [bp-0x10]          
+0a93  26 8b 47 2e        mov ax,WORD PTR es:[bx+0x2e]        
+0a97  26 8b 57 2c        mov dx,WORD PTR es:[bx+0x2c]        
+0a9b  89 46 f2           mov WORD PTR [bp-0xe],ax            
+0a9e  89 56 f0           mov WORD PTR [bp-0x10],dx           
+0aa1  3b 46 f6           cmp ax,WORD PTR [bp-0xa]            
+0aa4  75 0a              jne 0xab0                           
+0aa6  3b 56 f4           cmp dx,WORD PTR [bp-0xc]            
+0aa9  75 05              jne 0xab0                           
+0aab  b9 01 00           mov cx,0x1                          
+0aae  eb 15              jmp 0xac5                           
+0ab0  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+0ab3  26 8b 47 2e        mov ax,WORD PTR es:[bx+0x2e]        
+0ab7  26 8b 57 2c        mov dx,WORD PTR es:[bx+0x2c]        
+0abb  3b 46 f2           cmp ax,WORD PTR [bp-0xe]            
+0abe  75 c4              jne 0xa84                           
+0ac0  3b 56 f0           cmp dx,WORD PTR [bp-0x10]           
+0ac3  75 bf              jne 0xa84                           
+0ac5  83 f9 01           cmp cx,0x1                          
+0ac8  74 0d              je 0xad7                            
+0aca  c7 46 fe 00 00     mov WORD PTR [bp-0x2],0x0           
+0acf  c7 46 fc 85 f0     mov WORD PTR [bp-0x4],0xf085        
+0ad4  e9 67 02           jmp 0xd3e                           
+0ad7  8b 46 f8           mov ax,WORD PTR [bp-0x8]            
+0ada  05 2c 00           add ax,0x2c                         
+0add  ff 76 fa           push WORD PTR [bp-0x6]              
+0ae0  50                 push ax                             
+0ae1  ff 76 ee           push WORD PTR [bp-0x12]             
+0ae4  ff 76 ec           push WORD PTR [bp-0x14]             
+0ae7  8b 46 ec           mov ax,WORD PTR [bp-0x14]           
+0aea  05 2c 00           add ax,0x2c                         
+0aed  ff 76 ee           push WORD PTR [bp-0x12]             
+0af0  50                 push ax                             
+0af1  8b 46 f4           mov ax,WORD PTR [bp-0xc]            
+0af4  05 2c 00           add ax,0x2c                         
+0af7  ff 76 f6           push WORD PTR [bp-0xa]              
+0afa  50                 push ax                             
+0afb  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 30:01ac
+0b00  83 c4 10           add sp,0x10                         
+0b03  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+0b06  26 ff 4f 32        dec WORD PTR es:[bx+0x32]           
+0b0a  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+0b0d  26 8b 47 12        mov ax,WORD PTR es:[bx+0x12]        
+0b11  26 8b 57 10        mov dx,WORD PTR es:[bx+0x10]        
+0b15  89 46 da           mov WORD PTR [bp-0x26],ax           
+0b18  89 56 d8           mov WORD PTR [bp-0x28],dx           
+0b1b  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+0b1e  26 83 7f 30 02     cmp WORD PTR es:[bx+0x30],0x2       
+0b23  74 53              je 0xb78                            
+0b25  26 c4 5f 38        les bx,DWORD PTR es:[bx+0x38]       
+0b29  26 c4 5f 14        les bx,DWORD PTR es:[bx+0x14]       
+0b2d  26 8b 47 20        mov ax,WORD PTR es:[bx+0x20]        
+0b31  26 8b 57 1e        mov dx,WORD PTR es:[bx+0x1e]        
+0b35  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+0b38  26 03 57 10        add dx,WORD PTR es:[bx+0x10]        
+0b3c  26 13 47 12        adc ax,WORD PTR es:[bx+0x12]        
+0b40  89 46 d6           mov WORD PTR [bp-0x2a],ax           
+0b43  89 56 d4           mov WORD PTR [bp-0x2c],dx           
+0b46  8b 46 d4           mov ax,WORD PTR [bp-0x2c]           
+0b49  89 46 d2           mov WORD PTR [bp-0x2e],ax           
+0b4c  ff 76 da           push WORD PTR [bp-0x26]             
+0b4f  ff 76 d8           push WORD PTR [bp-0x28]             
+0b52  8b 46 d6           mov ax,WORD PTR [bp-0x2a]           
+0b55  83 c2 06           add dx,0x6                          
+0b58  15 00 00           adc ax,0x0                          
+0b5b  50                 push ax                             
+0b5c  52                 push dx                             
+0b5d  6a 00              push 0x0                            
+0b5f  6a 01              push 0x1                            
+0b61  16                 push ss                             
+0b62  8d 46 d2           lea ax,[bp-0x2e]                    
+0b65  50                 push ax                             
+0b66  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 12:007b
+0b6b  89 56 fe           mov WORD PTR [bp-0x2],dx            
+0b6e  89 46 fc           mov WORD PTR [bp-0x4],ax            
+0b71  0b c2              or ax,dx                            
+0b73  74 03              je 0xb78                            
+0b75  e9 c6 01           jmp 0xd3e                           
+0b78  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+0b7b  26 83 7f 02 03     cmp WORD PTR es:[bx+0x2],0x3        
+0b80  75 4f              jne 0xbd1                           
+0b82  ff 76 ea           push WORD PTR [bp-0x16]             
+0b85  ff 76 e8           push WORD PTR [bp-0x18]             
+0b88  ff 76 f6           push WORD PTR [bp-0xa]              
+0b8b  53                 push bx                             
+0b8c  90                 nop                                 
+0b8d  0e                 push cs                             
+0b8e  e8 44 06           call 0x11d5                         
+0b91  83 c4 08           add sp,0x8                          
+0b94  89 56 fe           mov WORD PTR [bp-0x2],dx            
+0b97  89 46 fc           mov WORD PTR [bp-0x4],ax            
+0b9a  0b 46 fe           or ax,WORD PTR [bp-0x2]             
+0b9d  74 03              je 0xba2                            
+0b9f  e9 9c 01           jmp 0xd3e                           
+0ba2  c4 5e e8           les bx,DWORD PTR [bp-0x18]          
+0ba5  26 8b 47 3c        mov ax,WORD PTR es:[bx+0x3c]        
+0ba9  26 0b 47 3e        or ax,WORD PTR es:[bx+0x3e]         
+0bad  75 03              jne 0xbb2                           
+0baf  e9 88 00           jmp 0xc3a                           
+0bb2  ff 76 ea           push WORD PTR [bp-0x16]             
+0bb5  53                 push bx                             
+0bb6  ff 76 10           push WORD PTR [bp+0x10]             
+0bb9  ff 76 0e           push WORD PTR [bp+0xe]              
+0bbc  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 24:1b31
+0bc1  83 c4 08           add sp,0x8                          
+0bc4  89 56 fe           mov WORD PTR [bp-0x2],dx            
+0bc7  89 46 fc           mov WORD PTR [bp-0x4],ax            
+0bca  0b c2              or ax,dx                            
+0bcc  74 6c              je 0xc3a                            
+0bce  e9 6d 01           jmp 0xd3e                           
+0bd1  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+0bd4  26 c7 47 2a 00 00  mov WORD PTR es:[bx+0x2a],0x0       
+0bda  26 c7 47 28 00 00  mov WORD PTR es:[bx+0x28],0x0       
+0be0  26 83 7f 30 02     cmp WORD PTR es:[bx+0x30],0x2       
+0be5  74 53              je 0xc3a                            
+0be7  26 c4 5f 38        les bx,DWORD PTR es:[bx+0x38]       
+0beb  26 c4 5f 14        les bx,DWORD PTR es:[bx+0x14]       
+0bef  26 8b 47 20        mov ax,WORD PTR es:[bx+0x20]        
+0bf3  26 8b 57 1e        mov dx,WORD PTR es:[bx+0x1e]        
+0bf7  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+0bfa  26 03 57 10        add dx,WORD PTR es:[bx+0x10]        
+0bfe  26 13 47 12        adc ax,WORD PTR es:[bx+0x12]        
+0c02  89 46 d6           mov WORD PTR [bp-0x2a],ax           
+0c05  89 56 d4           mov WORD PTR [bp-0x2c],dx           
+0c08  8b 46 d4           mov ax,WORD PTR [bp-0x2c]           
+0c0b  89 46 d2           mov WORD PTR [bp-0x2e],ax           
+0c0e  ff 76 da           push WORD PTR [bp-0x26]             
+0c11  ff 76 d8           push WORD PTR [bp-0x28]             
+0c14  8b 46 d6           mov ax,WORD PTR [bp-0x2a]           
+0c17  83 c2 06           add dx,0x6                          
+0c1a  15 00 00           adc ax,0x0                          
+0c1d  50                 push ax                             
+0c1e  52                 push dx                             
+0c1f  6a 00              push 0x0                            
+0c21  6a 01              push 0x1                            
+0c23  16                 push ss                             
+0c24  8d 46 d2           lea ax,[bp-0x2e]                    
+0c27  50                 push ax                             
+0c28  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 12:007b
+0c2d  89 56 fe           mov WORD PTR [bp-0x2],dx            
+0c30  89 46 fc           mov WORD PTR [bp-0x4],ax            
+0c33  0b c2              or ax,dx                            
+0c35  74 03              je 0xc3a                            
+0c37  e9 04 01           jmp 0xd3e                           
+0c3a  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+0c3d  26 8b 47 02        mov ax,WORD PTR es:[bx+0x2]         
+0c41  25 00 80           and ax,0x8000                       
+0c44  3d 00 80           cmp ax,0x8000                       
+0c47  75 50              jne 0xc99                           
+0c49  f7 c6 01 00        test si,0x1                         
+0c4d  75 4a              jne 0xc99                           
+0c4f  ff 76 08           push WORD PTR [bp+0x8]              
+0c52  53                 push bx                             
+0c53  90                 nop                                 
+0c54  0e                 push cs                             
+0c55  e8 ef 00           call 0xd47                          
+0c58  83 c4 04           add sp,0x4                          
+0c5b  89 56 fe           mov WORD PTR [bp-0x2],dx            
+0c5e  89 46 fc           mov WORD PTR [bp-0x4],ax            
+0c61  83 7e fe 00        cmp WORD PTR [bp-0x2],0x0           
+0c65  75 32              jne 0xc99                           
+0c67  81 7e fc 8a f0     cmp WORD PTR [bp-0x4],0xf08a        
+0c6c  75 2b              jne 0xc99                           
+0c6e  ff 76 08           push WORD PTR [bp+0x8]              
+0c71  ff 76 06           push WORD PTR [bp+0x6]              
+0c74  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 28:01c8
+0c79  83 c4 04           add sp,0x4                          
+0c7c  89 56 fe           mov WORD PTR [bp-0x2],dx            
+0c7f  89 46 fc           mov WORD PTR [bp-0x4],ax            
+0c82  0b 46 fe           or ax,WORD PTR [bp-0x2]             
+0c85  74 03              je 0xc8a                            
+0c87  e9 b4 00           jmp 0xd3e                           
+0c8a  c7 46 de 00 00     mov WORD PTR [bp-0x22],0x0          
+0c8f  c7 46 dc a1 f0     mov WORD PTR [bp-0x24],0xf0a1       
+0c94  eb 03              jmp 0xc99                           
+0c96  e9 a5 00           jmp 0xd3e                           
+0c99  c4 5e 0e           les bx,DWORD PTR [bp+0xe]           
+0c9c  26 8b 47 02        mov ax,WORD PTR es:[bx+0x2]         
+0ca0  25 00 80           and ax,0x8000                       
+0ca3  3d 00 80           cmp ax,0x8000                       
+0ca6  75 4c              jne 0xcf4                           
+0ca8  f7 c6 02 00        test si,0x2                         
+0cac  75 46              jne 0xcf4                           
+0cae  ff 76 10           push WORD PTR [bp+0x10]             
+0cb1  53                 push bx                             
+0cb2  90                 nop                                 
+0cb3  0e                 push cs                             
+0cb4  e8 90 00           call 0xd47                          
+0cb7  83 c4 04           add sp,0x4                          
+0cba  89 56 fe           mov WORD PTR [bp-0x2],dx            
+0cbd  89 46 fc           mov WORD PTR [bp-0x4],ax            
+0cc0  83 7e fe 00        cmp WORD PTR [bp-0x2],0x0           
+0cc4  75 2e              jne 0xcf4                           
+0cc6  81 7e fc 8a f0     cmp WORD PTR [bp-0x4],0xf08a        
+0ccb  75 27              jne 0xcf4                           
+0ccd  ff 76 10           push WORD PTR [bp+0x10]             
+0cd0  ff 76 0e           push WORD PTR [bp+0xe]              
+0cd3  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 28:01c8
+0cd8  83 c4 04           add sp,0x4                          
+0cdb  89 56 fe           mov WORD PTR [bp-0x2],dx            
+0cde  89 46 fc           mov WORD PTR [bp-0x4],ax            
+0ce1  0b 46 fe           or ax,WORD PTR [bp-0x2]             
+0ce4  75 58              jne 0xd3e                           
+0ce6  c7 46 e2 00 00     mov WORD PTR [bp-0x1e],0x0          
+0ceb  c7 46 e0 a2 f0     mov WORD PTR [bp-0x20],0xf0a2       
+0cf0  eb 02              jmp 0xcf4                           
+0cf2  eb 4a              jmp 0xd3e                           
+0cf4  8b 46 fc           mov ax,WORD PTR [bp-0x4]            
+0cf7  0b 46 fe           or ax,WORD PTR [bp-0x2]             
+0cfa  75 42              jne 0xd3e                           
+0cfc  8b 46 e0           mov ax,WORD PTR [bp-0x20]           
+0cff  0b 46 e2           or ax,WORD PTR [bp-0x1e]            
+0d02  74 14              je 0xd18                            
+0d04  8b 46 dc           mov ax,WORD PTR [bp-0x24]           
+0d07  0b 46 de           or ax,WORD PTR [bp-0x22]            
+0d0a  74 0c              je 0xd18                            
+0d0c  c7 46 fe 00 00     mov WORD PTR [bp-0x2],0x0           
+0d11  c7 46 fc a3 f0     mov WORD PTR [bp-0x4],0xf0a3        
+0d16  eb 26              jmp 0xd3e                           
+0d18  8b 46 e0           mov ax,WORD PTR [bp-0x20]           
+0d1b  0b 46 e2           or ax,WORD PTR [bp-0x1e]            
+0d1e  74 0c              je 0xd2c                            
+0d20  c7 46 fe 00 00     mov WORD PTR [bp-0x2],0x0           
+0d25  c7 46 fc a2 f0     mov WORD PTR [bp-0x4],0xf0a2        
+0d2a  eb 12              jmp 0xd3e                           
+0d2c  8b 46 dc           mov ax,WORD PTR [bp-0x24]           
+0d2f  0b 46 de           or ax,WORD PTR [bp-0x22]            
+0d32  74 0a              je 0xd3e                            
+0d34  c7 46 fe 00 00     mov WORD PTR [bp-0x2],0x0           
+0d39  c7 46 fc a1 f0     mov WORD PTR [bp-0x4],0xf0a1        
+0d3e  8b 56 fe           mov dx,WORD PTR [bp-0x2]            
+0d41  8b 46 fc           mov ax,WORD PTR [bp-0x4]            
+0d44  5e                 pop si                              
+0d45  c9                 leave                               
+0d46  cb                 retf                                
+0d47  c8 0c 00 00        enter 0xc,0x0                       
+0d4b  c7 46 fe 00 00     mov WORD PTR [bp-0x2],0x0           
+0d50  c7 46 fc 00 00     mov WORD PTR [bp-0x4],0x0           
+0d55  33 c9              xor cx,cx                           
+0d57  8b 46 06           mov ax,WORD PTR [bp+0x6]            
+0d5a  0b 46 08           or ax,WORD PTR [bp+0x8]             
+0d5d  75 08              jne 0xd67                           
+0d5f  33 d2              xor dx,dx                           
+0d61  b8 0e 00           mov ax,0xe                          
+0d64  e9 42 01           jmp 0xea9                           
+0d67  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+0d6a  26 8b 47 40        mov ax,WORD PTR es:[bx+0x40]        
+0d6e  26 0b 47 42        or ax,WORD PTR es:[bx+0x42]         
+0d72  75 03              jne 0xd77                           
+0d74  e9 88 00           jmp 0xdff                           
+0d77  26 8b 47 42        mov ax,WORD PTR es:[bx+0x42]        
+0d7b  26 8b 57 40        mov dx,WORD PTR es:[bx+0x40]        
+0d7f  89 46 fa           mov WORD PTR [bp-0x6],ax            
+0d82  89 56 f8           mov WORD PTR [bp-0x8],dx            
+0d85  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+0d88  26 8b 47 02        mov ax,WORD PTR es:[bx+0x2]         
+0d8c  0b c0              or ax,ax                            
+0d8e  74 07              je 0xd97                            
+0d90  3d 03 00           cmp ax,0x3                          
+0d93  74 1d              je 0xdb2                            
+0d95  eb 2c              jmp 0xdc3                           
+0d97  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+0d9a  26 8b 47 2c        mov ax,WORD PTR es:[bx+0x2c]        
+0d9e  26 0b 47 2e        or ax,WORD PTR es:[bx+0x2e]         
+0da2  75 2c              jne 0xdd0                           
+0da4  c7 46 fe 00 00     mov WORD PTR [bp-0x2],0x0           
+0da9  c7 46 fc 8a f0     mov WORD PTR [bp-0x4],0xf08a        
+0dae  eb 23              jmp 0xdd3                           
+0db0  eb 1e              jmp 0xdd0                           
+0db2  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+0db5  26 8b 47 3c        mov ax,WORD PTR es:[bx+0x3c]        
+0db9  26 0b 47 3e        or ax,WORD PTR es:[bx+0x3e]         
+0dbd  75 11              jne 0xdd0                           
+0dbf  eb e3              jmp 0xda4                           
+0dc1  eb 0d              jmp 0xdd0                           
+0dc3  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+0dc6  26 8b 47 28        mov ax,WORD PTR es:[bx+0x28]        
+0dca  26 0b 47 2a        or ax,WORD PTR es:[bx+0x2a]         
+0dce  74 d4              je 0xda4                            
+0dd0  b9 01 00           mov cx,0x1                          
+0dd3  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+0dd6  26 8b 47 06        mov ax,WORD PTR es:[bx+0x6]         
+0dda  26 8b 57 04        mov dx,WORD PTR es:[bx+0x4]         
+0dde  89 46 fa           mov WORD PTR [bp-0x6],ax            
+0de1  89 56 f8           mov WORD PTR [bp-0x8],dx            
+0de4  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+0de7  26 8b 47 42        mov ax,WORD PTR es:[bx+0x42]        
+0deb  26 8b 57 40        mov dx,WORD PTR es:[bx+0x40]        
+0def  3b 46 fa           cmp ax,WORD PTR [bp-0x6]            
+0df2  75 05              jne 0xdf9                           
+0df4  3b 56 f8           cmp dx,WORD PTR [bp-0x8]            
+0df7  74 10              je 0xe09                            
+0df9  0b c9              or cx,cx                            
+0dfb  74 88              je 0xd85                            
+0dfd  eb 0a              jmp 0xe09                           
+0dff  c7 46 fe 00 00     mov WORD PTR [bp-0x2],0x0           
+0e04  c7 46 fc 8a f0     mov WORD PTR [bp-0x4],0xf08a        
+0e09  0b c9              or cx,cx                            
+0e0b  74 03              je 0xe10                            
+0e0d  e9 84 00           jmp 0xe94                           
+0e10  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+0e13  26 8b 47 3c        mov ax,WORD PTR es:[bx+0x3c]        
+0e17  26 0b 47 3e        or ax,WORD PTR es:[bx+0x3e]         
+0e1b  74 6d              je 0xe8a                            
+0e1d  26 8b 47 3e        mov ax,WORD PTR es:[bx+0x3e]        
+0e21  26 8b 57 3c        mov dx,WORD PTR es:[bx+0x3c]        
+0e25  89 46 f6           mov WORD PTR [bp-0xa],ax            
+0e28  89 56 f4           mov WORD PTR [bp-0xc],dx            
+0e2b  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+0e2e  26 f7 47 02 01 00  test WORD PTR es:[bx+0x2],0x1       
+0e34  75 18              jne 0xe4e                           
+0e36  26 8b 47 1c        mov ax,WORD PTR es:[bx+0x1c]        
+0e3a  26 0b 47 1e        or ax,WORD PTR es:[bx+0x1e]         
+0e3e  75 1b              jne 0xe5b                           
+0e40  c7 46 fe 00 00     mov WORD PTR [bp-0x2],0x0           
+0e45  c7 46 fc 8a f0     mov WORD PTR [bp-0x4],0xf08a        
+0e4a  eb 12              jmp 0xe5e                           
+0e4c  eb 0d              jmp 0xe5b                           
+0e4e  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+0e51  26 8b 47 18        mov ax,WORD PTR es:[bx+0x18]        
+0e55  26 0b 47 1a        or ax,WORD PTR es:[bx+0x1a]         
+0e59  74 e5              je 0xe40                            
+0e5b  b9 01 00           mov cx,0x1                          
+0e5e  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+0e61  26 8b 47 06        mov ax,WORD PTR es:[bx+0x6]         
+0e65  26 8b 57 04        mov dx,WORD PTR es:[bx+0x4]         
+0e69  89 46 f6           mov WORD PTR [bp-0xa],ax            
+0e6c  89 56 f4           mov WORD PTR [bp-0xc],dx            
+0e6f  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+0e72  26 8b 47 3e        mov ax,WORD PTR es:[bx+0x3e]        
+0e76  26 8b 57 3c        mov dx,WORD PTR es:[bx+0x3c]        
+0e7a  3b 46 f6           cmp ax,WORD PTR [bp-0xa]            
+0e7d  75 05              jne 0xe84                           
+0e7f  3b 56 f4           cmp dx,WORD PTR [bp-0xc]            
+0e82  74 10              je 0xe94                            
+0e84  0b c9              or cx,cx                            
+0e86  74 a3              je 0xe2b                            
+0e88  eb 0a              jmp 0xe94                           
+0e8a  c7 46 fe 00 00     mov WORD PTR [bp-0x2],0x0           
+0e8f  c7 46 fc 8a f0     mov WORD PTR [bp-0x4],0xf08a        
+0e94  83 f9 01           cmp cx,0x1                          
+0e97  75 0a              jne 0xea3                           
+0e99  c7 46 fe 00 00     mov WORD PTR [bp-0x2],0x0           
+0e9e  c7 46 fc 00 00     mov WORD PTR [bp-0x4],0x0           
+0ea3  8b 56 fe           mov dx,WORD PTR [bp-0x2]            
+0ea6  8b 46 fc           mov ax,WORD PTR [bp-0x4]            
+0ea9  c9                 leave                               
+0eaa  cb                 retf                                
+0eab  c8 1e 00 00        enter 0x1e,0x0                      
+0eaf  56                 push si                             
+0eb0  57                 push di                             
+0eb1  c7 46 fe 00 00     mov WORD PTR [bp-0x2],0x0           
+0eb6  c7 46 fc 00 00     mov WORD PTR [bp-0x4],0x0           
+0ebb  c7 46 e6 00 00     mov WORD PTR [bp-0x1a],0x0          
+0ec0  c7 46 e4 00 00     mov WORD PTR [bp-0x1c],0x0          
+0ec5  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+0ec8  26 8b 47 02        mov ax,WORD PTR es:[bx+0x2]         
+0ecc  26 8b 17           mov dx,WORD PTR es:[bx]             
+0ecf  89 46 f6           mov WORD PTR [bp-0xa],ax            
+0ed2  89 56 f4           mov WORD PTR [bp-0xc],dx            
+0ed5  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+0ed8  26 c4 5f 38        les bx,DWORD PTR es:[bx+0x38]       
+0edc  26 c4 5f 10        les bx,DWORD PTR es:[bx+0x10]       
+0ee0  26 8b 47 12        mov ax,WORD PTR es:[bx+0x12]        
+0ee4  26 8b 57 10        mov dx,WORD PTR es:[bx+0x10]        
+0ee8  89 46 ea           mov WORD PTR [bp-0x16],ax           
+0eeb  89 56 e8           mov WORD PTR [bp-0x18],dx           
+0eee  33 ff              xor di,di                           
+0ef0  e9 96 02           jmp 0x1189                          
+0ef3  8b df              mov bx,di                           
+0ef5  83 fb 06           cmp bx,0x6                          
+0ef8  76 03              jbe 0xefd                           
+0efa  e9 8b 02           jmp 0x1188                          
+0efd  d1 e3              shl bx,1                            
+0eff  2e ff a7 c7 11     jmp WORD PTR cs:[bx+0x11c7]         
+0f04  6a 00              push 0x0                            
+0f06  6a 48              push 0x48                           
+0f08  16                 push ss                             
+0f09  8d 46 f8           lea ax,[bp-0x8]                     
+0f0c  50                 push ax                             
+0f0d  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 18:0000
+0f12  89 56 fe           mov WORD PTR [bp-0x2],dx            
+0f15  89 46 fc           mov WORD PTR [bp-0x4],ax            
+0f18  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+0f1b  8b 46 fa           mov ax,WORD PTR [bp-0x6]            
+0f1e  8b 56 f8           mov dx,WORD PTR [bp-0x8]            
+0f21  26 89 47 02        mov WORD PTR es:[bx+0x2],ax         
+0f25  26 89 17           mov WORD PTR es:[bx],dx             
+0f28  e9 5d 02           jmp 0x1188                          
+0f2b  6a 48              push 0x48                           
+0f2d  ff 76 f6           push WORD PTR [bp-0xa]              
+0f30  ff 76 f4           push WORD PTR [bp-0xc]              
+0f33  ff 76 fa           push WORD PTR [bp-0x6]              
+0f36  ff 76 f8           push WORD PTR [bp-0x8]              
+0f39  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 1:392e
+0f3e  83 c4 0a           add sp,0xa                          
+0f41  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+0f44  26 8b 47 06        mov ax,WORD PTR es:[bx+0x6]         
+0f48  26 8b 57 04        mov dx,WORD PTR es:[bx+0x4]         
+0f4c  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+0f4f  26 89 47 06        mov WORD PTR es:[bx+0x6],ax         
+0f53  26 89 57 04        mov WORD PTR es:[bx+0x4],dx         
+0f57  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+0f5a  8b 46 fa           mov ax,WORD PTR [bp-0x6]            
+0f5d  8b 56 f8           mov dx,WORD PTR [bp-0x8]            
+0f60  26 89 47 06        mov WORD PTR es:[bx+0x6],ax         
+0f64  26 89 57 04        mov WORD PTR es:[bx+0x4],dx         
+0f68  26 8b 47 3c        mov ax,WORD PTR es:[bx+0x3c]        
+0f6c  26 0b 47 3e        or ax,WORD PTR es:[bx+0x3e]         
+0f70  75 1d              jne 0xf8f                           
+0f72  26 c4 5f 38        les bx,DWORD PTR es:[bx+0x38]       
+0f76  26 c4 5f 14        les bx,DWORD PTR es:[bx+0x14]       
+0f7a  26 8b 47 20        mov ax,WORD PTR es:[bx+0x20]        
+0f7e  26 8b 57 1e        mov dx,WORD PTR es:[bx+0x1e]        
+0f82  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+0f85  26 03 57 10        add dx,WORD PTR es:[bx+0x10]        
+0f89  26 13 47 12        adc ax,WORD PTR es:[bx+0x12]        
+0f8d  eb 13              jmp 0xfa2                           
+0f8f  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+0f92  26 c4 5f 3c        les bx,DWORD PTR es:[bx+0x3c]       
+0f96  26 c4 5f 34        les bx,DWORD PTR es:[bx+0x34]       
+0f9a  26 8b 47 20        mov ax,WORD PTR es:[bx+0x20]        
+0f9e  26 8b 57 1e        mov dx,WORD PTR es:[bx+0x1e]        
+0fa2  89 46 f2           mov WORD PTR [bp-0xe],ax            
+0fa5  89 56 f0           mov WORD PTR [bp-0x10],dx           
+0fa8  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+0fab  8b 46 0c           mov ax,WORD PTR [bp+0xc]            
+0fae  8b 56 0a           mov dx,WORD PTR [bp+0xa]            
+0fb1  26 89 47 2a        mov WORD PTR es:[bx+0x2a],ax        
+0fb5  26 89 57 28        mov WORD PTR es:[bx+0x28],dx        
+0fb9  8b 46 f4           mov ax,WORD PTR [bp-0xc]            
+0fbc  05 3c 00           add ax,0x3c                         
+0fbf  ff 76 f6           push WORD PTR [bp-0xa]              
+0fc2  50                 push ax                             
+0fc3  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+0fc6  26 8b 47 3c        mov ax,WORD PTR es:[bx+0x3c]        
+0fca  05 3c 00           add ax,0x3c                         
+0fcd  26 ff 77 3e        push WORD PTR es:[bx+0x3e]          
+0fd1  50                 push ax                             
+0fd2  8b 46 f8           mov ax,WORD PTR [bp-0x8]            
+0fd5  05 3c 00           add ax,0x3c                         
+0fd8  ff 76 fa           push WORD PTR [bp-0x6]              
+0fdb  50                 push ax                             
+0fdc  ff 76 fa           push WORD PTR [bp-0x6]              
+0fdf  ff 76 f8           push WORD PTR [bp-0x8]              
+0fe2  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 30:0120
+0fe7  83 c4 10           add sp,0x10                         
+0fea  e9 95 01           jmp 0x1182                          
+0fed  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+0ff0  26 8b 47 46        mov ax,WORD PTR es:[bx+0x46]        
+0ff4  26 8b 57 44        mov dx,WORD PTR es:[bx+0x44]        
+0ff8  d1 e2              shl dx,1                            
+0ffa  d1 d0              rcl ax,1                            
+0ffc  50                 push ax                             
+0ffd  52                 push dx                             
+0ffe  6a 01              push 0x1                            
+1000  16                 push ss                             
+1001  8d 46 e4           lea ax,[bp-0x1c]                    
+1004  50                 push ax                             
+1005  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 18:0059
+100a  e9 75 01           jmp 0x1182                          
+100d  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+1010  26 8b 47 44        mov ax,WORD PTR es:[bx+0x44]        
+1014  d1 e0              shl ax,1                            
+1016  50                 push ax                             
+1017  6a 00              push 0x0                            
+1019  ff 76 e6           push WORD PTR [bp-0x1a]             
+101c  ff 76 e4           push WORD PTR [bp-0x1c]             
+101f  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 1:3976
+1024  83 c4 08           add sp,0x8                          
+1027  e9 5e 01           jmp 0x1188                          
+102a  8b 46 f8           mov ax,WORD PTR [bp-0x8]            
+102d  05 34 00           add ax,0x34                         
+1030  ff 76 fa           push WORD PTR [bp-0x6]              
+1033  50                 push ax                             
+1034  6a 00              push 0x0                            
+1036  6a 00              push 0x0                            
+1038  6a 00              push 0x0                            
+103a  6a 01              push 0x1                            
+103c  6a 00              push 0x0                            
+103e  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+1041  26 ff 77 46        push WORD PTR es:[bx+0x46]          
+1045  26 ff 77 44        push WORD PTR es:[bx+0x44]          
+1049  ff 76 ea           push WORD PTR [bp-0x16]             
+104c  ff 76 e8           push WORD PTR [bp-0x18]             
+104f  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 38:03c2
+1054  83 c4 16           add sp,0x16                         
+1057  89 56 fe           mov WORD PTR [bp-0x2],dx            
+105a  89 46 fc           mov WORD PTR [bp-0x4],ax            
+105d  0b 46 fe           or ax,WORD PTR [bp-0x2]             
+1060  74 03              je 0x1065                           
+1062  e9 23 01           jmp 0x1188                          
+1065  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+1068  26 c4 5f 34        les bx,DWORD PTR es:[bx+0x34]       
+106c  26 8b 47 20        mov ax,WORD PTR es:[bx+0x20]        
+1070  26 8b 57 1e        mov dx,WORD PTR es:[bx+0x1e]        
+1074  83 c2 04           add dx,0x4                          
+1077  15 00 00           adc ax,0x0                          
+107a  c4 5e 0e           les bx,DWORD PTR [bp+0xe]           
+107d  e9 a1 fe           jmp 0xf21                           
+1080  c4 5e e4           les bx,DWORD PTR [bp-0x1c]          
+1083  26 c7 47 04 ff ff  mov WORD PTR es:[bx+0x4],0xffff     
+1089  c7 46 ee 00 00     mov WORD PTR [bp-0x12],0x0          
+108e  c7 46 ec 02 00     mov WORD PTR [bp-0x14],0x2          
+1093  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+1096  26 83 7f 0e 00     cmp WORD PTR es:[bx+0xe],0x0        
+109b  7c 13              jl 0x10b0                           
+109d  75 07              jne 0x10a6                          
+109f  26 83 7f 0c 00     cmp WORD PTR es:[bx+0xc],0x0        
+10a4  72 0a              jb 0x10b0                           
+10a6  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+10a9  26 83 7f 30 02     cmp WORD PTR es:[bx+0x30],0x2       
+10ae  74 35              je 0x10e5                           
+10b0  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+10b3  26 ff 77 0e        push WORD PTR es:[bx+0xe]           
+10b7  26 ff 77 0c        push WORD PTR es:[bx+0xc]           
+10bb  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 1:1709
+10c0  83 c4 04           add sp,0x4                          
+10c3  c4 5e e4           les bx,DWORD PTR [bp-0x1c]          
+10c6  26 89 47 06        mov WORD PTR es:[bx+0x6],ax         
+10ca  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+10cd  26 83 7f 18 00     cmp WORD PTR es:[bx+0x18],0x0       
+10d2  75 07              jne 0x10db                          
+10d4  c4 5e e4           les bx,DWORD PTR [bp-0x1c]          
+10d7  26 d1 67 06        shl WORD PTR es:[bx+0x6],1          
+10db  c7 46 ee 00 00     mov WORD PTR [bp-0x12],0x0          
+10e0  c7 46 ec 04 00     mov WORD PTR [bp-0x14],0x4          
+10e5  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+10e8  26 83 7f 30 02     cmp WORD PTR es:[bx+0x30],0x2       
+10ed  74 21              je 0x1110                           
+10ef  26 8b 47 1e        mov ax,WORD PTR es:[bx+0x1e]        
+10f3  c4 5e e4           les bx,DWORD PTR [bp-0x1c]          
+10f6  26 89 47 08        mov WORD PTR es:[bx+0x8],ax         
+10fa  06                 push es                             
+10fb  c4 76 0e           les si,DWORD PTR [bp+0xe]           
+10fe  26 8b 04           mov ax,WORD PTR es:[si]             
+1101  07                 pop es                              
+1102  26 89 47 0a        mov WORD PTR es:[bx+0xa],ax         
+1106  c7 46 ee 00 00     mov WORD PTR [bp-0x12],0x0          
+110b  c7 46 ec 08 00     mov WORD PTR [bp-0x14],0x8          
+1110  8b 46 12           mov ax,WORD PTR [bp+0x12]           
+1113  0b 46 14           or ax,WORD PTR [bp+0x14]            
+1116  74 1a              je 0x1132                           
+1118  c4 5e 0e           les bx,DWORD PTR [bp+0xe]           
+111b  26 8b 47 02        mov ax,WORD PTR es:[bx+0x2]         
+111f  26 8b 17           mov dx,WORD PTR es:[bx]             
+1122  03 56 ec           add dx,WORD PTR [bp-0x14]           
+1125  13 46 ee           adc ax,WORD PTR [bp-0x12]           
+1128  c4 5e 12           les bx,DWORD PTR [bp+0x12]          
+112b  26 89 47 02        mov WORD PTR es:[bx+0x2],ax         
+112f  26 89 17           mov WORD PTR es:[bx],dx             
+1132  ff 76 ea           push WORD PTR [bp-0x16]             
+1135  ff 76 e8           push WORD PTR [bp-0x18]             
+1138  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+113b  26 c4 5f 34        les bx,DWORD PTR es:[bx+0x34]       
+113f  26 ff 77 20        push WORD PTR es:[bx+0x20]          
+1143  26 ff 77 1e        push WORD PTR es:[bx+0x1e]          
+1147  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+114a  26 ff 77 46        push WORD PTR es:[bx+0x46]          
+114e  26 ff 77 44        push WORD PTR es:[bx+0x44]          
+1152  ff 76 e6           push WORD PTR [bp-0x1a]             
+1155  ff 76 e4           push WORD PTR [bp-0x1c]             
+1158  eb 23              jmp 0x117d                          
+115a  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+115d  26 c4 5f 34        les bx,DWORD PTR es:[bx+0x34]       
+1161  26 8b 47 1e        mov ax,WORD PTR es:[bx+0x1e]        
+1165  89 46 e2           mov WORD PTR [bp-0x1e],ax           
+1168  ff 76 ea           push WORD PTR [bp-0x16]             
+116b  ff 76 e8           push WORD PTR [bp-0x18]             
+116e  ff 76 f2           push WORD PTR [bp-0xe]              
+1171  ff 76 f0           push WORD PTR [bp-0x10]             
+1174  6a 00              push 0x0                            
+1176  6a 01              push 0x1                            
+1178  16                 push ss                             
+1179  8d 46 e2           lea ax,[bp-0x1e]                    
+117c  50                 push ax                             
+117d  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 12:007b
+1182  89 56 fe           mov WORD PTR [bp-0x2],dx            
+1185  89 46 fc           mov WORD PTR [bp-0x4],ax            
+1188  47                 inc di                              
+1189  83 ff 06           cmp di,0x6                          
+118c  77 0b              ja 0x1199                           
+118e  8b 46 fc           mov ax,WORD PTR [bp-0x4]            
+1191  0b 46 fe           or ax,WORD PTR [bp-0x2]             
+1194  75 03              jne 0x1199                          
+1196  e9 5a fd           jmp 0xef3                           
+1199  8b 46 e4           mov ax,WORD PTR [bp-0x1c]           
+119c  0b 46 e6           or ax,WORD PTR [bp-0x1a]            
+119f  74 1c              je 0x11bd                           
+11a1  ff 76 e6           push WORD PTR [bp-0x1a]             
+11a4  ff 76 e4           push WORD PTR [bp-0x1c]             
+11a7  c4 5e f4           les bx,DWORD PTR [bp-0xc]           
+11aa  26 8b 47 46        mov ax,WORD PTR es:[bx+0x46]        
+11ae  26 8b 57 44        mov dx,WORD PTR es:[bx+0x44]        
+11b2  d1 e2              shl dx,1                            
+11b4  d1 d0              rcl ax,1                            
+11b6  50                 push ax                             
+11b7  52                 push dx                             
+11b8  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 18:0099
+11bd  8b 56 fe           mov dx,WORD PTR [bp-0x2]            
+11c0  8b 46 fc           mov ax,WORD PTR [bp-0x4]            
+11c3  5f                 pop di                              
+11c4  5e                 pop si                              
+11c5  c9                 leave                               
+11c6  cb                 retf                                
+11c7  04 0f              add al,0xf                          
+11c9  2b 0f              sub cx,WORD PTR [bx]                
+11cb  ed                 in ax,dx                            
+11cc  0f 0d 10           prefetchwt1 BYTE PTR [bx+si]        
+11cf  2a 10              sub dl,BYTE PTR [bx+si]             
+11d1  80 10 5a           adc BYTE PTR [bx+si],0x5a           
+11d4  11 c8              adc ax,cx                           
+11d6  1a 00              sbb al,BYTE PTR [bx+si]             
+11d8  00 56 c7           add BYTE PTR [bp-0x39],dl           
+11db  46                 inc si                              
+11dc  fe 00              inc BYTE PTR [bx+si]                
+11de  00 c7              add bh,al                           
+11e0  46                 inc si                              
+11e1  fc                 cld                                 
+11e2  00 00              add BYTE PTR [bx+si],al             
+11e4  c7 46 fa 00 00     mov WORD PTR [bp-0x6],0x0           
+11e9  c7 46 f8 00 00     mov WORD PTR [bp-0x8],0x0           
+11ee  c4 5e 0a           les bx,DWORD PTR [bp+0xa]           
+11f1  26 c4 5f 38        les bx,DWORD PTR es:[bx+0x38]       
+11f5  26 c4 5f 10        les bx,DWORD PTR es:[bx+0x10]       
+11f9  26 8b 47 12        mov ax,WORD PTR es:[bx+0x12]        
+11fd  26 8b 57 10        mov dx,WORD PTR es:[bx+0x10]        
+1201  89 46 f6           mov WORD PTR [bp-0xa],ax            
+1204  89 56 f4           mov WORD PTR [bp-0xc],dx            
+1207  33 f6              xor si,si                           
+1209  e9 f6 01           jmp 0x1402                          
+120c  8b de              mov bx,si                           
+120e  83 fb 04           cmp bx,0x4                          
+1211  76 03              jbe 0x1216                          
+1213  e9 eb 01           jmp 0x1401                          
+1216  d1 e3              shl bx,1                            
+1218  2e ff a7 2f 14     jmp WORD PTR cs:[bx+0x142f]         
+121d  33 c9              xor cx,cx                           
+121f  c4 5e 0a           les bx,DWORD PTR [bp+0xa]           
+1222  26 8b 47 3e        mov ax,WORD PTR es:[bx+0x3e]        
+1226  26 8b 57 3c        mov dx,WORD PTR es:[bx+0x3c]        
+122a  89 46 f2           mov WORD PTR [bp-0xe],ax            
+122d  89 56 f0           mov WORD PTR [bp-0x10],dx           
+1230  8b 46 f2           mov ax,WORD PTR [bp-0xe]            
+1233  8b 56 f0           mov dx,WORD PTR [bp-0x10]           
+1236  89 46 ee           mov WORD PTR [bp-0x12],ax           
+1239  89 56 ec           mov WORD PTR [bp-0x14],dx           
+123c  c4 5e f0           les bx,DWORD PTR [bp-0x10]          
+123f  26 8b 47 3e        mov ax,WORD PTR es:[bx+0x3e]        
+1243  26 8b 57 3c        mov dx,WORD PTR es:[bx+0x3c]        
+1247  89 46 f2           mov WORD PTR [bp-0xe],ax            
+124a  89 56 f0           mov WORD PTR [bp-0x10],dx           
+124d  3b 46 08           cmp ax,WORD PTR [bp+0x8]            
+1250  75 0a              jne 0x125c                          
+1252  3b 56 06           cmp dx,WORD PTR [bp+0x6]            
+1255  75 05              jne 0x125c                          
+1257  b9 01 00           mov cx,0x1                          
+125a  eb 15              jmp 0x1271                          
+125c  c4 5e 0a           les bx,DWORD PTR [bp+0xa]           
+125f  26 8b 47 3e        mov ax,WORD PTR es:[bx+0x3e]        
+1263  26 8b 57 3c        mov dx,WORD PTR es:[bx+0x3c]        
+1267  3b 46 f2           cmp ax,WORD PTR [bp-0xe]            
+126a  75 c4              jne 0x1230                          
+126c  3b 56 f0           cmp dx,WORD PTR [bp-0x10]           
+126f  75 bf              jne 0x1230                          
+1271  83 f9 01           cmp cx,0x1                          
+1274  75 03              jne 0x1279                          
+1276  e9 88 01           jmp 0x1401                          
+1279  c7 46 fe 00 00     mov WORD PTR [bp-0x2],0x0           
+127e  c7 46 fc 85 f0     mov WORD PTR [bp-0x4],0xf085        
+1283  e9 7b 01           jmp 0x1401                          
+1286  c4 5e 0a           les bx,DWORD PTR [bp+0xa]           
+1289  26 8b 47 3e        mov ax,WORD PTR es:[bx+0x3e]        
+128d  26 8b 57 3c        mov dx,WORD PTR es:[bx+0x3c]        
+1291  3b 46 ee           cmp ax,WORD PTR [bp-0x12]           
+1294  75 22              jne 0x12b8                          
+1296  3b 56 ec           cmp dx,WORD PTR [bp-0x14]           
+1299  75 1d              jne 0x12b8                          
+129b  26 c4 5f 38        les bx,DWORD PTR es:[bx+0x38]       
+129f  26 c4 5f 14        les bx,DWORD PTR es:[bx+0x14]       
+12a3  26 8b 47 20        mov ax,WORD PTR es:[bx+0x20]        
+12a7  26 8b 57 1e        mov dx,WORD PTR es:[bx+0x1e]        
+12ab  c4 5e 0a           les bx,DWORD PTR [bp+0xa]           
+12ae  26 03 57 10        add dx,WORD PTR es:[bx+0x10]        
+12b2  26 13 47 12        adc ax,WORD PTR es:[bx+0x12]        
+12b6  eb 0f              jmp 0x12c7                          
+12b8  c4 5e ec           les bx,DWORD PTR [bp-0x14]          
+12bb  26 c4 5f 34        les bx,DWORD PTR es:[bx+0x34]       
+12bf  26 8b 47 20        mov ax,WORD PTR es:[bx+0x20]        
+12c3  26 8b 57 1e        mov dx,WORD PTR es:[bx+0x1e]        
+12c7  89 46 ea           mov WORD PTR [bp-0x16],ax           
+12ca  89 56 e8           mov WORD PTR [bp-0x18],dx           
+12cd  c4 5e 0a           les bx,DWORD PTR [bp+0xa]           
+12d0  26 8b 47 3e        mov ax,WORD PTR es:[bx+0x3e]        
+12d4  26 8b 57 3c        mov dx,WORD PTR es:[bx+0x3c]        
+12d8  3b 46 f2           cmp ax,WORD PTR [bp-0xe]            
+12db  75 0c              jne 0x12e9                          
+12dd  3b 56 f0           cmp dx,WORD PTR [bp-0x10]           
+12e0  75 07              jne 0x12e9                          
+12e2  c7 46 e6 00 00     mov WORD PTR [bp-0x1a],0x0          
+12e7  eb 12              jmp 0x12fb                          
+12e9  c4 5e f0           les bx,DWORD PTR [bp-0x10]          
+12ec  26 c4 5f 3c        les bx,DWORD PTR es:[bx+0x3c]       
+12f0  26 c4 5f 34        les bx,DWORD PTR es:[bx+0x34]       
+12f4  26 8b 47 1e        mov ax,WORD PTR es:[bx+0x1e]        
+12f8  89 46 e6           mov WORD PTR [bp-0x1a],ax           
+12fb  ff 76 f6           push WORD PTR [bp-0xa]              
+12fe  ff 76 f4           push WORD PTR [bp-0xc]              
+1301  ff 76 ea           push WORD PTR [bp-0x16]             
+1304  ff 76 e8           push WORD PTR [bp-0x18]             
+1307  6a 00              push 0x0                            
+1309  6a 01              push 0x1                            
+130b  16                 push ss                             
+130c  8d 46 e6           lea ax,[bp-0x1a]                    
+130f  50                 push ax                             
+1310  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 12:007b
+1315  e9 e3 00           jmp 0x13fb                          
+1318  ff 76 f6           push WORD PTR [bp-0xa]              
+131b  ff 76 f4           push WORD PTR [bp-0xc]              
+131e  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 35:0762
+1323  83 c4 04           add sp,0x4                          
+1326  89 56 fa           mov WORD PTR [bp-0x6],dx            
+1329  89 46 f8           mov WORD PTR [bp-0x8],ax            
+132c  e9 d2 00           jmp 0x1401                          
+132f  6a 00              push 0x0                            
+1331  c4 5e f0           les bx,DWORD PTR [bp-0x10]          
+1334  26 ff 77 36        push WORD PTR es:[bx+0x36]          
+1338  26 ff 77 34        push WORD PTR es:[bx+0x34]          
+133c  ff 76 f6           push WORD PTR [bp-0xa]              
+133f  ff 76 f4           push WORD PTR [bp-0xc]              
+1342  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 38:0798
+1347  83 c4 0a           add sp,0xa                          
+134a  e9 ae 00           jmp 0x13fb                          
+134d  8b 46 0a           mov ax,WORD PTR [bp+0xa]            
+1350  05 3c 00           add ax,0x3c                         
+1353  ff 76 0c           push WORD PTR [bp+0xc]              
+1356  50                 push ax                             
+1357  ff 76 ee           push WORD PTR [bp-0x12]             
+135a  ff 76 ec           push WORD PTR [bp-0x14]             
+135d  8b 46 ec           mov ax,WORD PTR [bp-0x14]           
+1360  05 3c 00           add ax,0x3c                         
+1363  ff 76 ee           push WORD PTR [bp-0x12]             
+1366  50                 push ax                             
+1367  8b 46 f0           mov ax,WORD PTR [bp-0x10]           
+136a  05 3c 00           add ax,0x3c                         
+136d  ff 76 f2           push WORD PTR [bp-0xe]              
+1370  50                 push ax                             
+1371  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 30:01ac
+1376  83 c4 10           add sp,0x10                         
+1379  8b 46 0c           mov ax,WORD PTR [bp+0xc]            
+137c  8b 56 0a           mov dx,WORD PTR [bp+0xa]            
+137f  89 46 f2           mov WORD PTR [bp-0xe],ax            
+1382  89 56 f0           mov WORD PTR [bp-0x10],dx           
+1385  8b 46 f2           mov ax,WORD PTR [bp-0xe]            
+1388  8b 56 f0           mov dx,WORD PTR [bp-0x10]           
+138b  89 46 ee           mov WORD PTR [bp-0x12],ax           
+138e  89 56 ec           mov WORD PTR [bp-0x14],dx           
+1391  c4 5e f0           les bx,DWORD PTR [bp-0x10]          
+1394  26 8b 47 06        mov ax,WORD PTR es:[bx+0x6]         
+1398  26 8b 57 04        mov dx,WORD PTR es:[bx+0x4]         
+139c  89 46 f2           mov WORD PTR [bp-0xe],ax            
+139f  89 56 f0           mov WORD PTR [bp-0x10],dx           
+13a2  8b 46 f2           mov ax,WORD PTR [bp-0xe]            
+13a5  3b 46 08           cmp ax,WORD PTR [bp+0x8]            
+13a8  75 05              jne 0x13af                          
+13aa  3b 56 06           cmp dx,WORD PTR [bp+0x6]            
+13ad  74 10              je 0x13bf                           
+13af  8b 46 f2           mov ax,WORD PTR [bp-0xe]            
+13b2  8b 56 f0           mov dx,WORD PTR [bp-0x10]           
+13b5  3b 46 0c           cmp ax,WORD PTR [bp+0xc]            
+13b8  75 cb              jne 0x1385                          
+13ba  3b 56 0a           cmp dx,WORD PTR [bp+0xa]            
+13bd  75 c6              jne 0x1385                          
+13bf  8b 46 f2           mov ax,WORD PTR [bp-0xe]            
+13c2  8b 56 f0           mov dx,WORD PTR [bp-0x10]           
+13c5  3b 46 08           cmp ax,WORD PTR [bp+0x8]            
+13c8  75 05              jne 0x13cf                          
+13ca  3b 56 06           cmp dx,WORD PTR [bp+0x6]            
+13cd  74 07              je 0x13d6                           
+13cf  33 d2              xor dx,dx                           
+13d1  b8 98 f0           mov ax,0xf098                       
+13d4  eb 56              jmp 0x142c                          
+13d6  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+13d9  26 8b 47 06        mov ax,WORD PTR es:[bx+0x6]         
+13dd  26 8b 57 04        mov dx,WORD PTR es:[bx+0x4]         
+13e1  c4 5e ec           les bx,DWORD PTR [bp-0x14]          
+13e4  26 89 47 06        mov WORD PTR es:[bx+0x6],ax         
+13e8  26 89 57 04        mov WORD PTR es:[bx+0x4],dx         
+13ec  ff 76 f2           push WORD PTR [bp-0xe]              
+13ef  ff 76 f0           push WORD PTR [bp-0x10]             
+13f2  6a 00              push 0x0                            
+13f4  6a 48              push 0x48                           
+13f6  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 18:0040
+13fb  89 56 fe           mov WORD PTR [bp-0x2],dx            
+13fe  89 46 fc           mov WORD PTR [bp-0x4],ax            
+1401  46                 inc si                              
+1402  83 fe 04           cmp si,0x4                          
+1405  77 0b              ja 0x1412                           
+1407  8b 46 fc           mov ax,WORD PTR [bp-0x4]            
+140a  0b 46 fe           or ax,WORD PTR [bp-0x2]             
+140d  75 03              jne 0x1412                          
+140f  e9 fa fd           jmp 0x120c                          
+1412  8b 46 fc           mov ax,WORD PTR [bp-0x4]            
+1415  0b 46 fe           or ax,WORD PTR [bp-0x2]             
+1418  75 0c              jne 0x1426                          
+141a  8b 46 fa           mov ax,WORD PTR [bp-0x6]            
+141d  8b 56 f8           mov dx,WORD PTR [bp-0x8]            
+1420  89 46 fe           mov WORD PTR [bp-0x2],ax            
+1423  89 56 fc           mov WORD PTR [bp-0x4],dx            
+1426  8b 56 fe           mov dx,WORD PTR [bp-0x2]            
+1429  8b 46 fc           mov ax,WORD PTR [bp-0x4]            
+142c  5e                 pop si                              
+142d  c9                 leave                               
+142e  cb                 retf                                
+142f  1d 12 86           sbb ax,0x8612                       
+1432  12 18              adc bl,BYTE PTR [bx+si]             
+1434  13 2f              adc bp,WORD PTR [bx]                
+1436  13 4d 13           adc cx,WORD PTR [di+0x13]           
+1439  c8 08 00 00        enter 0x8,0x0                       
+143d  56                 push si                             
+143e  c7 46 fe 00 00     mov WORD PTR [bp-0x2],0x0           
+1443  c7 46 fc 00 00     mov WORD PTR [bp-0x4],0x0           
+1448  33 f6              xor si,si                           
+144a  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+144d  26 8b 47 40        mov ax,WORD PTR es:[bx+0x40]        
+1451  26 0b 47 42        or ax,WORD PTR es:[bx+0x42]         
+1455  74 5a              je 0x14b1                           
+1457  26 8b 47 42        mov ax,WORD PTR es:[bx+0x42]        
+145b  26 8b 57 40        mov dx,WORD PTR es:[bx+0x40]        
+145f  89 46 fa           mov WORD PTR [bp-0x6],ax            
+1462  89 56 f8           mov WORD PTR [bp-0x8],dx            
+1465  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+1468  26 ff 77 0a        push WORD PTR es:[bx+0xa]           
+146c  26 ff 77 08        push WORD PTR es:[bx+0x8]           
+1470  ff 76 0c           push WORD PTR [bp+0xc]              
+1473  ff 76 0a           push WORD PTR [bp+0xa]              
+1476  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 42:0000
+147b  83 c4 08           add sp,0x8                          
+147e  0b c0              or ax,ax                            
+1480  75 05              jne 0x1487                          
+1482  be 01 00           mov si,0x1                          
+1485  eb 11              jmp 0x1498                          
+1487  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+148a  26 8b 47 06        mov ax,WORD PTR es:[bx+0x6]         
+148e  26 8b 57 04        mov dx,WORD PTR es:[bx+0x4]         
+1492  89 46 fa           mov WORD PTR [bp-0x6],ax            
+1495  89 56 f8           mov WORD PTR [bp-0x8],dx            
+1498  0b f6              or si,si                            
+149a  75 15              jne 0x14b1                          
+149c  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+149f  26 8b 47 42        mov ax,WORD PTR es:[bx+0x42]        
+14a3  26 8b 57 40        mov dx,WORD PTR es:[bx+0x40]        
+14a7  3b 46 fa           cmp ax,WORD PTR [bp-0x6]            
+14aa  75 b9              jne 0x1465                          
+14ac  3b 56 f8           cmp dx,WORD PTR [bp-0x8]            
+14af  75 b4              jne 0x1465                          
+14b1  83 fe 01           cmp si,0x1                          
+14b4  75 12              jne 0x14c8                          
+14b6  c4 5e 0e           les bx,DWORD PTR [bp+0xe]           
+14b9  8b 46 fa           mov ax,WORD PTR [bp-0x6]            
+14bc  8b 56 f8           mov dx,WORD PTR [bp-0x8]            
+14bf  26 89 47 02        mov WORD PTR es:[bx+0x2],ax         
+14c3  26 89 17           mov WORD PTR es:[bx],dx             
+14c6  eb 0a              jmp 0x14d2                          
+14c8  c7 46 fe 00 00     mov WORD PTR [bp-0x2],0x0           
+14cd  c7 46 fc 11 00     mov WORD PTR [bp-0x4],0x11          
+14d2  8b 56 fe           mov dx,WORD PTR [bp-0x2]            
+14d5  8b 46 fc           mov ax,WORD PTR [bp-0x4]            
+14d8  5e                 pop si                              
+14d9  c9                 leave                               
+14da  cb                 retf                                
+14db  c8 0c 00 00        enter 0xc,0x0                       
+14df  c7 46 fe 00 00     mov WORD PTR [bp-0x2],0x0           
+14e4  c7 46 fc 00 00     mov WORD PTR [bp-0x4],0x0           
+14e9  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+14ec  26 c4 1f           les bx,DWORD PTR es:[bx]            
+14ef  26 8b 47 3c        mov ax,WORD PTR es:[bx+0x3c]        
+14f3  26 0b 47 3e        or ax,WORD PTR es:[bx+0x3e]         
+14f7  74 71              je 0x156a                           
+14f9  26 8b 47 3e        mov ax,WORD PTR es:[bx+0x3e]        
+14fd  26 8b 57 3c        mov dx,WORD PTR es:[bx+0x3c]        
+1501  89 46 fa           mov WORD PTR [bp-0x6],ax            
+1504  89 56 f8           mov WORD PTR [bp-0x8],dx            
+1507  89 46 f6           mov WORD PTR [bp-0xa],ax            
+150a  89 56 f4           mov WORD PTR [bp-0xc],dx            
+150d  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+1510  26 8b 47 3e        mov ax,WORD PTR es:[bx+0x3e]        
+1514  26 8b 57 3c        mov dx,WORD PTR es:[bx+0x3c]        
+1518  89 46 fa           mov WORD PTR [bp-0x6],ax            
+151b  89 56 f8           mov WORD PTR [bp-0x8],dx            
+151e  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+1521  26 8b 47 2a        mov ax,WORD PTR es:[bx+0x2a]        
+1525  26 8b 57 28        mov dx,WORD PTR es:[bx+0x28]        
+1529  3b 46 0c           cmp ax,WORD PTR [bp+0xc]            
+152c  75 05              jne 0x1533                          
+152e  3b 56 0a           cmp dx,WORD PTR [bp+0xa]            
+1531  74 10              je 0x1543                           
+1533  8b 46 fa           mov ax,WORD PTR [bp-0x6]            
+1536  8b 56 f8           mov dx,WORD PTR [bp-0x8]            
+1539  3b 46 f6           cmp ax,WORD PTR [bp-0xa]            
+153c  75 cf              jne 0x150d                          
+153e  3b 56 f4           cmp dx,WORD PTR [bp-0xc]            
+1541  75 ca              jne 0x150d                          
+1543  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+1546  26 8b 47 2a        mov ax,WORD PTR es:[bx+0x2a]        
+154a  26 8b 57 28        mov dx,WORD PTR es:[bx+0x28]        
+154e  3b 46 0c           cmp ax,WORD PTR [bp+0xc]            
+1551  75 17              jne 0x156a                          
+1553  3b 56 0a           cmp dx,WORD PTR [bp+0xa]            
+1556  75 12              jne 0x156a                          
+1558  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+155b  8b 46 fa           mov ax,WORD PTR [bp-0x6]            
+155e  8b 56 f8           mov dx,WORD PTR [bp-0x8]            
+1561  26 89 47 02        mov WORD PTR es:[bx+0x2],ax         
+1565  26 89 17           mov WORD PTR es:[bx],dx             
+1568  eb 0a              jmp 0x1574                          
+156a  c7 46 fe 00 00     mov WORD PTR [bp-0x2],0x0           
+156f  c7 46 fc 85 f0     mov WORD PTR [bp-0x4],0xf085        
+1574  8b 56 fe           mov dx,WORD PTR [bp-0x2]            
+1577  8b 46 fc           mov ax,WORD PTR [bp-0x4]            
+157a  c9                 leave                               
+157b  cb                 retf                                
+157c  c8 3a 00 00        enter 0x3a,0x0                      
+1580  56                 push si                             
+1581  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+1584  26 c4 5f 38        les bx,DWORD PTR es:[bx+0x38]       
+1588  26 c4 5f 10        les bx,DWORD PTR es:[bx+0x10]       
+158c  26 8b 47 12        mov ax,WORD PTR es:[bx+0x12]        
+1590  26 8b 57 10        mov dx,WORD PTR es:[bx+0x10]        
+1594  89 46 fa           mov WORD PTR [bp-0x6],ax            
+1597  89 56 f8           mov WORD PTR [bp-0x8],dx            
+159a  c4 5e f8           les bx,DWORD PTR [bp-0x8]           
+159d  26 c4 5f 76        les bx,DWORD PTR es:[bx+0x76]       
+15a1  26 80 7f 24 02     cmp BYTE PTR es:[bx+0x24],0x2       
+15a6  76 4c              jbe 0x15f4                          
+15a8  be 01 00           mov si,0x1                          
+15ab  c7 46 ee 00 00     mov WORD PTR [bp-0x12],0x0          
+15b0  c7 46 ec 0d 00     mov WORD PTR [bp-0x14],0xd          
+15b5  8d 46 c6           lea ax,[bp-0x3a]                    
+15b8  8c 56 ea           mov WORD PTR [bp-0x16],ss           
+15bb  89 46 e8           mov WORD PTR [bp-0x18],ax           
+15be  16                 push ss                             
+15bf  8d 46 f4           lea ax,[bp-0xc]                     
+15c2  50                 push ax                             
+15c3  1e                 push ds                             
+15c4  68 f2 2e           push 0x2ef2                         
+15c7  ff 76 fa           push WORD PTR [bp-0x6]              
+15ca  52                 push dx                             
+15cb  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 29:0382
+15d0  83 c4 0c           add sp,0xc                          
+15d3  89 56 fe           mov WORD PTR [bp-0x2],dx            
+15d6  89 46 fc           mov WORD PTR [bp-0x4],ax            
+15d9  0b c2              or ax,dx                            
+15db  74 09              je 0x15e6                           
+15dd  8b 56 fe           mov dx,WORD PTR [bp-0x2]            
+15e0  8b 46 fc           mov ax,WORD PTR [bp-0x4]            
+15e3  e9 df 02           jmp 0x18c5                          
+15e6  8b 46 f6           mov ax,WORD PTR [bp-0xa]            
+15e9  8b 56 f4           mov dx,WORD PTR [bp-0xc]            
+15ec  83 c2 18           add dx,0x18                         
+15ef  15 00 00           adc ax,0x0                          
+15f2  eb 48              jmp 0x163c                          
+15f4  33 f6              xor si,si                           
+15f6  c7 46 ee 00 00     mov WORD PTR [bp-0x12],0x0          
+15fb  c7 46 ec 0b 00     mov WORD PTR [bp-0x14],0xb          
+1600  8d 46 ca           lea ax,[bp-0x36]                    
+1603  8c 56 ea           mov WORD PTR [bp-0x16],ss           
+1606  89 46 e8           mov WORD PTR [bp-0x18],ax           
+1609  16                 push ss                             
+160a  8d 46 f4           lea ax,[bp-0xc]                     
+160d  50                 push ax                             
+160e  1e                 push ds                             
+160f  68 fa 2e           push 0x2efa                         
+1612  ff 76 fa           push WORD PTR [bp-0x6]              
+1615  ff 76 f8           push WORD PTR [bp-0x8]              
+1618  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 29:0382
+161d  83 c4 0c           add sp,0xc                          
+1620  89 56 fe           mov WORD PTR [bp-0x2],dx            
+1623  89 46 fc           mov WORD PTR [bp-0x4],ax            
+1626  0b c2              or ax,dx                            
+1628  75 b3              jne 0x15dd                          
+162a  8b 46 f6           mov ax,WORD PTR [bp-0xa]            
+162d  8b 56 f4           mov dx,WORD PTR [bp-0xc]            
+1630  83 c2 18           add dx,0x18                         
+1633  15 00 00           adc ax,0x0                          
+1636  83 ea 04           sub dx,0x4                          
+1639  1d 00 00           sbb ax,0x0                          
+163c  89 46 f2           mov WORD PTR [bp-0xe],ax            
+163f  89 56 f0           mov WORD PTR [bp-0x10],dx           
+1642  8d 46 c6           lea ax,[bp-0x3a]                    
+1645  8c 56 e6           mov WORD PTR [bp-0x1a],ss           
+1648  89 46 e4           mov WORD PTR [bp-0x1c],ax           
+164b  c4 5e 12           les bx,DWORD PTR [bp+0x12]          
+164e  26 8b 47 30        mov ax,WORD PTR es:[bx+0x30]        
+1652  35 02 00           xor ax,0x2                          
+1655  0b c0              or ax,ax                            
+1657  74 44              je 0x169d                           
+1659  8b 46 0e           mov ax,WORD PTR [bp+0xe]            
+165c  89 46 e2           mov WORD PTR [bp-0x1e],ax           
+165f  0b f6              or si,si                            
+1661  74 0b              je 0x166e                           
+1663  8b 46 1a           mov ax,WORD PTR [bp+0x1a]           
+1666  05 06 00           add ax,0x6                          
+1669  c4 5e e4           les bx,DWORD PTR [bp-0x1c]          
+166c  eb 35              jmp 0x16a3                          
+166e  ff 76 fa           push WORD PTR [bp-0x6]              
+1671  ff 76 f8           push WORD PTR [bp-0x8]              
+1674  8b 46 1c           mov ax,WORD PTR [bp+0x1c]           
+1677  8b 56 1a           mov dx,WORD PTR [bp+0x1a]           
+167a  83 c2 06           add dx,0x6                          
+167d  15 00 00           adc ax,0x0                          
+1680  50                 push ax                             
+1681  52                 push dx                             
+1682  6a 00              push 0x0                            
+1684  6a 01              push 0x1                            
+1686  16                 push ss                             
+1687  8d 46 e2           lea ax,[bp-0x1e]                    
+168a  50                 push ax                             
+168b  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 12:007b
+1690  89 56 fe           mov WORD PTR [bp-0x2],dx            
+1693  89 46 fc           mov WORD PTR [bp-0x4],ax            
+1696  0b c2              or ax,dx                            
+1698  74 0c              je 0x16a6                           
+169a  e9 40 ff           jmp 0x15dd                          
+169d  c4 5e e4           les bx,DWORD PTR [bp-0x1c]          
+16a0  8b 46 f4           mov ax,WORD PTR [bp-0xc]            
+16a3  26 89 07           mov WORD PTR es:[bx],ax             
+16a6  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+16a9  26 8b 47 30        mov ax,WORD PTR es:[bx+0x30]        
+16ad  35 02 00           xor ax,0x2                          
+16b0  0b c0              or ax,ax                            
+16b2  74 44              je 0x16f8                           
+16b4  8b 46 1a           mov ax,WORD PTR [bp+0x1a]           
+16b7  89 46 e2           mov WORD PTR [bp-0x1e],ax           
+16ba  0b f6              or si,si                            
+16bc  74 0b              je 0x16c9                           
+16be  c4 5e e4           les bx,DWORD PTR [bp-0x1c]          
+16c1  8b 46 0e           mov ax,WORD PTR [bp+0xe]            
+16c4  05 06 00           add ax,0x6                          
+16c7  eb 38              jmp 0x1701                          
+16c9  ff 76 fa           push WORD PTR [bp-0x6]              
+16cc  ff 76 f8           push WORD PTR [bp-0x8]              
+16cf  8b 46 10           mov ax,WORD PTR [bp+0x10]           
+16d2  8b 56 0e           mov dx,WORD PTR [bp+0xe]            
+16d5  83 c2 06           add dx,0x6                          
+16d8  15 00 00           adc ax,0x0                          
+16db  50                 push ax                             
+16dc  52                 push dx                             
+16dd  6a 00              push 0x0                            
+16df  6a 01              push 0x1                            
+16e1  16                 push ss                             
+16e2  8d 46 e2           lea ax,[bp-0x1e]                    
+16e5  50                 push ax                             
+16e6  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 12:007b
+16eb  89 56 fe           mov WORD PTR [bp-0x2],dx            
+16ee  89 46 fc           mov WORD PTR [bp-0x4],ax            
+16f1  0b c2              or ax,dx                            
+16f3  74 10              je 0x1705                           
+16f5  e9 e5 fe           jmp 0x15dd                          
+16f8  c4 5e e4           les bx,DWORD PTR [bp-0x1c]          
+16fb  8b 46 f4           mov ax,WORD PTR [bp-0xc]            
+16fe  05 02 00           add ax,0x2                          
+1701  26 89 47 02        mov WORD PTR es:[bx+0x2],ax         
+1705  c4 5e 12           les bx,DWORD PTR [bp+0x12]          
+1708  26 83 7f 0e 00     cmp WORD PTR es:[bx+0xe],0x0        
+170d  7f 4c              jg 0x175b                           
+170f  7c 07              jl 0x1718                           
+1711  26 83 7f 0c 00     cmp WORD PTR es:[bx+0xc],0x0        
+1716  73 43              jae 0x175b                          
+1718  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+171b  26 8b 47 0c        mov ax,WORD PTR es:[bx+0xc]         
+171f  89 46 e0           mov WORD PTR [bp-0x20],ax           
+1722  26 83 7f 18 00     cmp WORD PTR es:[bx+0x18],0x0       
+1727  75 03              jne 0x172c                          
+1729  d1 66 e0           shl WORD PTR [bp-0x20],1            
+172c  ff 76 fa           push WORD PTR [bp-0x6]              
+172f  ff 76 f8           push WORD PTR [bp-0x8]              
+1732  8b 46 1c           mov ax,WORD PTR [bp+0x1c]           
+1735  8b 56 1a           mov dx,WORD PTR [bp+0x1a]           
+1738  83 c2 02           add dx,0x2                          
+173b  15 00 00           adc ax,0x0                          
+173e  50                 push ax                             
+173f  52                 push dx                             
+1740  6a 00              push 0x0                            
+1742  6a 01              push 0x1                            
+1744  16                 push ss                             
+1745  8d 46 e0           lea ax,[bp-0x20]                    
+1748  50                 push ax                             
+1749  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 12:007b
+174e  89 56 fe           mov WORD PTR [bp-0x2],dx            
+1751  89 46 fc           mov WORD PTR [bp-0x4],ax            
+1754  0b c2              or ax,dx                            
+1756  74 03              je 0x175b                           
+1758  e9 82 fe           jmp 0x15dd                          
+175b  8b 46 0a           mov ax,WORD PTR [bp+0xa]            
+175e  0b 46 0c           or ax,WORD PTR [bp+0xc]             
+1761  74 12              je 0x1775                           
+1763  c4 5e 0a           les bx,DWORD PTR [bp+0xa]           
+1766  26 c4 5f 10        les bx,DWORD PTR es:[bx+0x10]       
+176a  26 8b 47 1e        mov ax,WORD PTR es:[bx+0x1e]        
+176e  c4 5e e4           les bx,DWORD PTR [bp-0x1c]          
+1771  26 89 47 04        mov WORD PTR es:[bx+0x4],ax         
+1775  8b 46 16           mov ax,WORD PTR [bp+0x16]           
+1778  0b 46 18           or ax,WORD PTR [bp+0x18]            
+177b  74 12              je 0x178f                           
+177d  c4 5e 16           les bx,DWORD PTR [bp+0x16]          
+1780  26 c4 5f 10        les bx,DWORD PTR es:[bx+0x10]       
+1784  26 8b 47 1e        mov ax,WORD PTR es:[bx+0x1e]        
+1788  c4 5e e4           les bx,DWORD PTR [bp-0x1c]          
+178b  26 89 47 06        mov WORD PTR es:[bx+0x6],ax         
+178f  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+1792  26 8b 47 1c        mov ax,WORD PTR es:[bx+0x1c]        
+1796  c4 5e 12           les bx,DWORD PTR [bp+0x12]          
+1799  26 3b 47 1c        cmp ax,WORD PTR es:[bx+0x1c]        
+179d  76 05              jbe 0x17a4                          
+179f  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+17a2  eb 07              jmp 0x17ab                          
+17a4  c4 5e 12           les bx,DWORD PTR [bp+0x12]          
+17a7  26 8b 47 1c        mov ax,WORD PTR es:[bx+0x1c]        
+17ab  c4 5e e4           les bx,DWORD PTR [bp-0x1c]          
+17ae  26 89 47 08        mov WORD PTR es:[bx+0x8],ax         
+17b2  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+17b5  26 ff 77 0e        push WORD PTR es:[bx+0xe]           
+17b9  26 ff 77 0c        push WORD PTR es:[bx+0xc]           
+17bd  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 1:1709
+17c2  83 c4 04           add sp,0x4                          
+17c5  d1 e0              shl ax,1                            
+17c7  48                 dec ax                              
+17c8  c4 5e e4           les bx,DWORD PTR [bp-0x1c]          
+17cb  26 89 47 0e        mov WORD PTR es:[bx+0xe],ax         
+17cf  8b 46 0e           mov ax,WORD PTR [bp+0xe]            
+17d2  26 89 47 10        mov WORD PTR es:[bx+0x10],ax        
+17d6  8b 46 1a           mov ax,WORD PTR [bp+0x1a]           
+17d9  26 89 47 12        mov WORD PTR es:[bx+0x12],ax        
+17dd  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+17e0  26 8b 47 18        mov ax,WORD PTR es:[bx+0x18]        
+17e4  c4 5e e4           les bx,DWORD PTR [bp-0x1c]          
+17e7  26 89 47 14        mov WORD PTR es:[bx+0x14],ax        
+17eb  c4 5e 12           les bx,DWORD PTR [bp+0x12]          
+17ee  26 8b 47 18        mov ax,WORD PTR es:[bx+0x18]        
+17f2  c4 5e e4           les bx,DWORD PTR [bp-0x1c]          
+17f5  26 89 47 16        mov WORD PTR es:[bx+0x16],ax        
+17f9  8b 46 0a           mov ax,WORD PTR [bp+0xa]            
+17fc  0b 46 0c           or ax,WORD PTR [bp+0xc]             
+17ff  74 08              je 0x1809                           
+1801  8b 46 16           mov ax,WORD PTR [bp+0x16]           
+1804  0b 46 18           or ax,WORD PTR [bp+0x18]            
+1807  75 17              jne 0x1820                          
+1809  c4 5e e4           les bx,DWORD PTR [bp-0x1c]          
+180c  26 c7 47 0a 00 00  mov WORD PTR es:[bx+0xa],0x0        
+1812  26 c7 47 0c 00 00  mov WORD PTR es:[bx+0xc],0x0        
+1818  26 c7 47 18 ff ff  mov WORD PTR es:[bx+0x18],0xffff    
+181e  eb 63              jmp 0x1883                          
+1820  c4 5e e4           les bx,DWORD PTR [bp-0x1c]          
+1823  26 c7 47 18 01 00  mov WORD PTR es:[bx+0x18],0x1       
+1829  c4 5e 0a           les bx,DWORD PTR [bp+0xa]           
+182c  26 8b 47 18        mov ax,WORD PTR es:[bx+0x18]        
+1830  c4 5e 16           les bx,DWORD PTR [bp+0x16]          
+1833  26 3b 47 18        cmp ax,WORD PTR es:[bx+0x18]        
+1837  75 3b              jne 0x1874                          
+1839  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+183c  26 83 7f 30 02     cmp WORD PTR es:[bx+0x30],0x2       
+1841  75 13              jne 0x1856                          
+1843  c4 5e 12           les bx,DWORD PTR [bp+0x12]          
+1846  26 8b 47 20        mov ax,WORD PTR es:[bx+0x20]        
+184a  c4 5e e4           les bx,DWORD PTR [bp-0x1c]          
+184d  26 89 47 0a        mov WORD PTR es:[bx+0xa],ax         
+1851  c4 5e 12           les bx,DWORD PTR [bp+0x12]          
+1854  eb 11              jmp 0x1867                          
+1856  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+1859  26 8b 47 20        mov ax,WORD PTR es:[bx+0x20]        
+185d  c4 5e e4           les bx,DWORD PTR [bp-0x1c]          
+1860  26 89 47 0a        mov WORD PTR es:[bx+0xa],ax         
+1864  c4 5e 06           les bx,DWORD PTR [bp+0x6]           
+1867  26 8b 47 22        mov ax,WORD PTR es:[bx+0x22]        
+186b  c4 5e e4           les bx,DWORD PTR [bp-0x1c]          
+186e  26 89 47 0c        mov WORD PTR es:[bx+0xc],ax         
+1872  eb 0f              jmp 0x1883                          
+1874  c4 5e e4           les bx,DWORD PTR [bp-0x1c]          
+1877  26 c7 47 0a 00 00  mov WORD PTR es:[bx+0xa],0x0        
+187d  26 c7 47 0c 00 00  mov WORD PTR es:[bx+0xc],0x0        
+1883  ff 76 fa           push WORD PTR [bp-0x6]              
+1886  ff 76 f8           push WORD PTR [bp-0x8]              
+1889  ff 76 f6           push WORD PTR [bp-0xa]              
+188c  ff 76 f4           push WORD PTR [bp-0xc]              
+188f  ff 76 ee           push WORD PTR [bp-0x12]             
+1892  ff 76 ec           push WORD PTR [bp-0x14]             
+1895  ff 76 ea           push WORD PTR [bp-0x16]             
+1898  ff 76 e8           push WORD PTR [bp-0x18]             
+189b  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 12:007b
+18a0  89 56 fe           mov WORD PTR [bp-0x2],dx            
+18a3  89 46 fc           mov WORD PTR [bp-0x4],ax            
+18a6  0b c2              or ax,dx                            
+18a8  74 03              je 0x18ad                           
+18aa  e9 30 fd           jmp 0x15dd                          
+18ad  ff 76 f2           push WORD PTR [bp-0xe]              
+18b0  ff 76 f0           push WORD PTR [bp-0x10]             
+18b3  ff 76 fa           push WORD PTR [bp-0x6]              
+18b6  ff 76 f8           push WORD PTR [bp-0x8]              
+18b9  9a ff ff 00 00     call 0x0:0xffff                     ; -> far 35:0aeb
+18be  83 c4 08           add sp,0x8                          
+18c1  33 d2              xor dx,dx                           
+18c3  33 c0              xor ax,ax                           
+18c5  5e                 pop si                              
+18c6  c9                 leave                               
+18c7  cb                 retf                                

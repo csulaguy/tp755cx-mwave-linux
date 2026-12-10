@@ -1,0 +1,533 @@
+module MWOSCHIK (MWOS2780.DSP)
+  I 0000-0294  oscode
+  I 0295-02b0  SDMA128
+  I 02b1-02f0  SYSSRV
+  I 02f1-0319  SYNC
+  I 031a-0329  PLCNTL
+  D 0000-0652  PDSEG  (bytes 0000)
+  D 065b-0667  PDSEG.1  (bytes 0cb6)
+  D 0670-0674  PDSEG.2  (bytes 0ce0)
+  task GPCSYNC   type 2 fm -      TCB byte 0ca6 DDS byte 0cb6 stnd I 02f1 actv I 02f1  list head byte 0626
+  task PLCNTL    type 2 fm -      TCB byte 0cd0 DDS byte 0ce0 stnd I 031a actv I 031a  list head byte 0626
+    CH_T_CYC   = 0000
+    ICYCCNTR   = 0000
+    PACKPTR    = 0002
+    DACADD     = 0004
+    FMIPS_C    = 0006
+    AIC1ADD    = 0006
+    AIC2ADD    = 0008
+    SDMA_CYC   = 0009
+    ISPCNTRL   = 000a
+    FMIPS_B    = 000c
+    TCO_CPF    = 0011
+    CINTCNT    = 0016
+    AIC2_CYC   = 001d
+    AIC1_CYC   = 001d
+    ADCADD     = 001e
+    ISPSTAT    = 0020
+    CDC16CW3   = 0032
+    DISR       = 0032
+    CDC16CW4   = 0034
+    AISR       = 0034
+    ACILSW     = 0036
+    ACIMSW     = 0038
+    MIDIRPTR   = 003a
+    MIDITPTR   = 003c
+    MIDITCNT   = 003e
+    ISPPCR2    = 0040
+    PMCLKDR    = 0042
+    PMINTER    = 0044
+    PMHALT     = 0046
+    ISPPCR3    = 004a
+    PORCNFIG   = 004c
+    PIOPORT    = 0050
+    CD_CYC     = 0051
+    SBCTLR1    = 0060
+    SBCTLR2    = 0062
+    MDMAPKTS   = 0080
+    IDMAPKTS   = 0080
+    FMIPS_A    = 0095
+    TDM2TCW    = 016c
+    TDM2RCW    = 016e
+    INITRTN    I 0082
+    SCHEDLER   I 0174
+    SYSRTN     I 0204
+    FM         I 0209
+    FMRTN      I 020a
+    AFMRTN     I 020a
+    NRTM2RTN   I 021f
+    NRTM1RTN   I 0263
+    DEACTVAT   I 028e
+    SDMARQST   I 0295
+    CMCP       I 02b1
+    CCP        I 02b2
+    QCP        I 02b4
+    CURCC      I 02b6
+    DMARQST    I 02cc
+    DMARQST2   I 02dc
+    IPCRQST    I 02ed
+    GPCSYNC    I 02f1
+    PLCNTROL   I 031a
+    FMPTR      D 0040 (byte 0080)
+    SYSDSPTR   D 0041 (byte 0082)
+    DONEINIT   D 0045 (byte 008a)
+    AICINT1    D 0048 (byte 0090)
+    AICINT2    D 0050 (byte 00a0)
+    CDINT      D 0058 (byte 00b0)
+    STRIDE     D 0080 (byte 0100)
+    CHARTIME   D 00a4 (byte 0148)
+    ACTIVATE   D 00a5 (byte 014a)
+    ACTLIST    D 00a6 (byte 014c)
+    ERRIDENT   D 00ac (byte 0158)
+    ERRILR     D 00ad (byte 015a)
+    OVINTERR   D 00ae (byte 015c)
+    DONERT     D 00af (byte 015e)
+    SB         D 00b0 (byte 0160)
+    AIC1SD     D 00b4 (byte 0168)
+    AIC1STAT   D 00b5 (byte 016a)
+    AIC2SD     D 00b6 (byte 016c)
+    AIC2STAT   D 00b7 (byte 016e)
+    CARV       D 00b8 (byte 0170)
+    SYSINT     D 00b9 (byte 0172)
+    CDDACBUF   D 0100 (byte 0200)
+    CDADCBUF   D 0180 (byte 0300)
+    AIC1BUF    D 0200 (byte 0400)
+    AIC2BUF    D 0280 (byte 0500)
+    ICCFLG     D 0303 (byte 0606)
+    NRT2FTCB   D 0305 (byte 060a)
+    NRT        D 0307 (byte 060e)
+    DMARPTR    D 0308 (byte 0610)
+    NINTFLG    D 030f (byte 061e)
+    LPCOUNT    D 0310 (byte 0620)
+    NRT1FTCB   D 0313 (byte 0626)
+    NRT2       D 0320 (byte 0640)
+    REMTFM     D 0347 (byte 068e)
+    REMTASK    D 0348 (byte 0690)
+    ICCERRDS   D 034a (byte 0694)
+    MIPO       D 034a (byte 0694)
+    DMALIST    D 03d1 (byte 07a2)
+    EOL        D 0651 (byte 0ca2)
+    GPCASCB    D 065b (byte 0cb6)
+    GPCSCB     D 065d (byte 0cba)
+    PLCB       D 0670 (byte 0ce0)
+module MWOSINIT (INIX0430.DSP)
+  I 032a-0473  CARDINIT
+  D 067d-0696  PDSEG  (bytes 0cfa)
+  task INIX0430  type 2 fm -      TCB byte 0cea DDS byte 0cfa stnd I 032a actv I 032a  list head byte 0626
+    INITCODE   I 032a
+    TA1        D 067d (byte 0cfa)
+    aic1ipl    D 067d (byte 0cfa)
+    TB1        D 067e (byte 0cfc)
+    CNTRL1     D 067f (byte 0cfe)
+    TA2        D 0680 (byte 0d00)
+    aic2ipl    D 0680 (byte 0d00)
+    TB2        D 0681 (byte 0d02)
+    CNTRL2     D 0682 (byte 0d04)
+module None (MWBI0401.DSP)
+  I 0474-07b7  TAIO_A
+  I 07b8-0865  RING
+  I 0866-08de  USERSYNC
+  I 08df-09be  U1
+  I 09bf-0a00  UART
+  I 0a01-0a2c  UARTIPL
+  I 0a2d-0a4c  UXMITSEG
+  I 0a4d-0a6c  UXMITSEG.1
+  I 0a6d-0a8c  UXMITSEG.2
+  I 0a8d-0b76  DAC
+  I 0b77-0c11  ADC
+  I 0c12-0c66  PORT
+  D 069f-0736  PDSEG  (bytes 0d3e)
+  D 0800-087f  TSIN  (bytes 1000)
+  D 0880-089f  TRING  (bytes 1100)
+  D 08a0-0908  WTTABLE  (bytes 1140)
+  D 0911-0928  PDSEG.1  (bytes 1222)
+  D 0931-0967  PDSEG.2  (bytes 1262)
+  D 0980-09bf  LOOP  (bytes 1300)
+  D 09c8-09c9  PDSEG.3  (bytes 1390)
+  D 09d2-09d3  PDSEG.4  (bytes 13a4)
+  D 09dc-09dd  PDSEG.5  (bytes 13b8)
+  D 09e6-09e8  PDSEG.6  (bytes 13cc)
+  D 09f1-09f2  PDSEG.7  (bytes 13e2)
+  D 09fb-0a05  PDSEG.8  (bytes 13f6)
+  task TAIO000   type 0 fm AIC1   TCB byte 0d2e DDS byte 0d3e stnd I 0480 actv I 0474
+  task VIO000    type 0 fm AIC2   TCB byte 1212 DDS byte 1222 stnd I 0866 actv I 088a
+  task UART000   type 0 fm CDDAC  TCB byte 1252 DDS byte 1262 stnd I 09ba actv I 0a01
+  task U7X000    type 0 fm AIC1   TCB byte 1380 DDS byte 1390 stnd I 0a4b actv I 0a2d
+  task U31X000   type 0 fm AIC1   TCB byte 1394 DDS byte 13a4 stnd I 0a6b actv I 0a4d
+  task UNRTX000  type 2 fm -      TCB byte 13a8 DDS byte 13b8 stnd I 0a8b actv I 0a6d  list head byte 0626
+  task CDDAC000  type 0 fm CDDAC  TCB byte 13bc DDS byte 13cc stnd I 0a8d actv I 0a92
+  task CDADC000  type 0 fm CDDAC  TCB byte 13d2 DDS byte 13e2 stnd I 0b77 actv I 0b80
+  task MIDI000   type 0 fm CDDAC  TCB byte 13e6 DDS byte 13f6 stnd I 0c22 actv I 0c24
+    NEXTVGPC   = 0000
+    MUTE_MSK   = 0002
+    MUTEVGPC   = 0002
+    DATA_PTR   = 0004
+    DPTRVGPC   = 0004
+    GPC_SIZE   = 0006
+    SIZEVGPC   = 0006
+    RCHARCNT   = 000c
+    RTIMEOUT   = 000c
+    RFIFOADC   = 000e
+    RCVERROR   = 0010
+    XCHARCNT   = 0012
+    XTIMEOUT   = 0012
+    XFIFOADC   = 0014
+    IID        = 0016
+    FCR        = 0018
+    LSR        = 001a
+    MSR        = 001c
+    RBRPRIME   = 0174
+    DLM        = 0176
+    DLL        = 0178
+    SCR        = 017a
+    MCR        = 017c
+    LCR        = 017e
+    RCVRFIFO   = 0180
+    XMITFIFO   = 01c0
+    PROBEIN    I 05c5
+    DTMF       I 0702
+    TONE       I 07a3
+    RINGING    I 07b8
+    MINTIME    I 07c6
+    CHKRIAVG   I 07cc
+    NO_INCR    I 07d4
+    NO_INCR2   I 07d8
+    COND1      I 07e5
+    CHECK_RF   I 07ed
+    CHCK_RF2   I 07ee
+    RF_NO      I 07fb
+    RFN_CIN    I 07ff
+    CHK_SAFE   I 0806
+    MAXCII     I 0814
+    RST_RING   I 081a
+    RFY_CIN    I 0829
+    RINGEXIT   I 083b
+    RFY_CIY    I 083e
+    RESETRII   I 0847
+    RFN_CIY    I 084a
+    RINGERR    I 0863
+    COMXMIT    I 097c
+    XFIFO      I 0993
+    UARTIPL    I 0a01
+    UXMIT      I 0a6d
+    STANDBY    I 0c22
+    MAIN       I 0c24
+    TAIODS     D 069f (byte 0d3e)
+    HOOKCNTL   D 069f (byte 0d3e)
+    TAIOCNTL   D 069f (byte 0d3e)
+    DIALDGIT   D 06a0 (byte 0d40)
+    DIALTIME   D 06a1 (byte 0d42)
+    LASTDGIT   D 06a2 (byte 0d44)
+    DIALMODE   D 06a3 (byte 0d46)
+    DATAFLAG   D 06a4 (byte 0d48)
+    CALLTONE   D 06a5 (byte 0d4a)
+    TAIODLAY   D 06a6 (byte 0d4c)
+    TAIORING   D 06a7 (byte 0d4e)
+    TAIORCNT   D 06a8 (byte 0d50)
+    TAIORC     D 06a8 (byte 0d50)
+    TAIOMODE   D 06a9 (byte 0d52)
+    TAIOERR    D 06aa (byte 0d54)
+    TAIOSWHK   D 06ab (byte 0d56)
+    DIALFLAG   D 06ac (byte 0d58)
+    RINGPRES   D 06ad (byte 0d5a)
+    TONEFREQ   D 06ae (byte 0d5c)
+    TONE_ON    D 06af (byte 0d5e)
+    TONE_OFF   D 06b0 (byte 0d60)
+    TONE_XGN   D 06b1 (byte 0d62)
+    PTR_GETS   D 06b3 (byte 0d66)
+    PTR_PD     D 06b4 (byte 0d68)
+    MSTOFRAM   D 06b5 (byte 0d6a)
+    TAIOBRN    D 06b6 (byte 0d6c)
+    FRMCNT     D 06b7 (byte 0d6e)
+    ACD_CNT    D 06b8 (byte 0d70)
+    R4TAPUTS   D 06ba (byte 0d74)
+    R4TAPD     D 06bb (byte 0d76)
+    FLHK_MSK   D 06bc (byte 0d78)
+    IRTNADR    D 06bd (byte 0d7a)
+    RTNMODE    D 06be (byte 0d7c)
+    RTNADR     D 06bf (byte 0d7e)
+    SYNC_FLG   D 06c0 (byte 0d80)
+    FLASHHK    D 06c1 (byte 0d82)
+    PD_FLG     D 06c2 (byte 0d84)
+    ENDDLFLG   D 06c3 (byte 0d86)
+    PULSDGIT   D 06c4 (byte 0d88)
+    PULSES     D 06c5 (byte 0d8a)
+    DTMFMSK    D 06c6 (byte 0d8c)
+    XMITFAZ1   D 06c7 (byte 0d8e)
+    XMITFAZ2   D 06c8 (byte 0d90)
+    SINEPTR    D 06c9 (byte 0d92)
+    DTMFXGN1   D 06ca (byte 0d94)
+    DTMFXGN2   D 06cb (byte 0d96)
+    ONTIME     D 06cc (byte 0d98)
+    OFFTIME    D 06cd (byte 0d9a)
+    TIMER      D 06ce (byte 0d9c)
+    ONFLAG     D 06cf (byte 0d9e)
+    DPHASE1    D 06d0 (byte 0da0)
+    DPHASE2    D 06d1 (byte 0da2)
+    RI_COUNT   D 06d2 (byte 0da4)
+    PTR_RI     D 06d3 (byte 0da6)
+    LINESAFE   D 06d4 (byte 0da8)
+    SAFEZONE   D 06d5 (byte 0daa)
+    CII_CNT    D 06d6 (byte 0dac)
+    RII_CNT    D 06d7 (byte 0dae)
+    CIA_CNT    D 06d8 (byte 0db0)
+    RIA_CNT    D 06d9 (byte 0db2)
+    RI_AVG     D 06da (byte 0db4)
+    RING_BRN   D 06db (byte 0db6)
+    VLD_RING   D 06dc (byte 0db8)
+    WT_AANF    D 06dd (byte 0dba)
+    AANF_CNT   D 06de (byte 0dbc)
+    RI_OLD     D 06df (byte 0dbe)
+    WT_DLST    D 06e0 (byte 0dc0)
+    TMPDLMSK   D 06e1 (byte 0dc2)
+    ATOD_FM    D 06e2 (byte 0dc4)
+    DTOA_FM    D 06e3 (byte 0dc6)
+    TONE_FM    D 06e4 (byte 0dc8)
+    DPON_MSK   D 06e5 (byte 0dca)
+    DPONMSK    D 06e6 (byte 0dcc)
+    DPOF_MSK   D 06e7 (byte 0dce)
+    DPOFFMSK   D 06e8 (byte 0dd0)
+    DPON_DLY   D 06e9 (byte 0dd2)
+    DPONDLY    D 06ea (byte 0dd4)
+    DPOF_DLY   D 06eb (byte 0dd6)
+    DPOFFDLY   D 06ec (byte 0dd8)
+    DLON_MSK   D 06ed (byte 0dda)
+    DLOF_MSK   D 06ee (byte 0ddc)
+    DLONMSK    D 06ef (byte 0dde)
+    DLOFFMSK   D 06f0 (byte 0de0)
+    OFFHKMSK   D 06f1 (byte 0de2)
+    ONHKMSK    D 06f2 (byte 0de4)
+    OFHK_DLY   D 06f3 (byte 0de6)
+    OFFHKDLY   D 06f4 (byte 0de8)
+    ONHK_DLY   D 06f5 (byte 0dea)
+    ONHKDLY    D 06f6 (byte 0dec)
+    RI_MSK     D 06f7 (byte 0dee)
+    ATTENMSK   D 06f8 (byte 0df0)
+    SD_ATTEN   D 06f9 (byte 0df2)
+    ADWTTABL   D 06fa (byte 0df4)
+    WT_AF      D 06fb (byte 0df6)
+    DAA_TYPE   D 06fc (byte 0df8)
+    DAA_MSK    D 06fd (byte 0dfa)
+    WT_DMODE   D 06fe (byte 0dfc)
+    WT_ACD     D 06ff (byte 0dfe)
+    WT_FH      D 0700 (byte 0e00)
+    WTMAKE     D 0701 (byte 0e02)
+    WTBREAK    D 0702 (byte 0e04)
+    WTPINDUR   D 0703 (byte 0e06)
+    WT_T1      D 0704 (byte 0e08)
+    WT_T2      D 0705 (byte 0e0a)
+    WT_T3      D 0706 (byte 0e0c)
+    WT_T4      D 0707 (byte 0e0e)
+    OGAIN1     D 0708 (byte 0e10)
+    OGAIN2     D 0709 (byte 0e12)
+    WT_DTADS   D 070a (byte 0e14)
+    WTSIGDUR   D 070b (byte 0e16)
+    WTINDDUR   D 070c (byte 0e18)
+    WTMINRIP   D 070d (byte 0e1a)
+    WTMAXRIP   D 070e (byte 0e1c)
+    WTMINRSV   D 070f (byte 0e1e)
+    WTMINRSI   D 0710 (byte 0e20)
+    WTMINCIA   D 0711 (byte 0e22)
+    WTMINCIR   D 0712 (byte 0e24)
+    WTMAXCIR   D 0713 (byte 0e26)
+    WTMAXCIA   D 0714 (byte 0e28)
+    DPHASE     D 0715 (byte 0e2a)
+    CALLTFLG   D 0735 (byte 0e6a)
+    DTMF_DLD   D 0736 (byte 0e6c)
+    SIN256     D 0800 (byte 1000)
+    RI_BUF     D 0880 (byte 1100)
+    WTTCID     D 08a0 (byte 1140)
+    WTTABLE    D 08a0 (byte 1140)
+    WTTAF      D 08a1 (byte 1142)
+    WTTAF2     D 08a2 (byte 1144)
+    WTTG3FAX   D 08a3 (byte 1146)
+    WTTDTADS   D 08a4 (byte 1148)
+    WTTCPM     D 08a5 (byte 114a)
+    WTTRNGS    D 08a6 (byte 114c)
+    WTTDMODE   D 08a7 (byte 114e)
+    WTTBDWT    D 08a8 (byte 1150)
+    WTTDTWT    D 08a9 (byte 1152)
+    WTTCW      D 08aa (byte 1154)
+    WTTAMD     D 08ab (byte 1156)
+    WTTLCW     D 08ac (byte 1158)
+    WTTFDXL    D 08ad (byte 115a)
+    WTTHDXL    D 08ae (byte 115c)
+    WTTVXL     D 08af (byte 115e)
+    WTTHDTM    D 08b0 (byte 1160)
+    WTTLDTM    D 08b1 (byte 1162)
+    WTTACD     D 08b2 (byte 1164)
+    WTTPDMD    D 08b3 (byte 1166)
+    WTTPDBD    D 08b4 (byte 1168)
+    WTTPDIDD   D 08b5 (byte 116a)
+    WTTPDT1    D 08b6 (byte 116c)
+    WTTPDT2    D 08b7 (byte 116e)
+    WTTPDT3    D 08b8 (byte 1170)
+    WTTPDT4    D 08b9 (byte 1172)
+    WTTFH      D 08ba (byte 1174)
+    WTTDTSD    D 08bb (byte 1176)
+    WTTDTIDD   D 08bc (byte 1178)
+    WTTRDNP    D 08bd (byte 117a)
+    WTTRDXP    D 08be (byte 117c)
+    WTTRDSPD   D 08bf (byte 117e)
+    WTTRDSAD   D 08c0 (byte 1180)
+    WTTCIND    D 08c1 (byte 1182)
+    WTTCIRN    D 08c2 (byte 1184)
+    WTTCIRX    D 08c3 (byte 1186)
+    WTTCIXD    D 08c4 (byte 1188)
+    WTTBDWTX   D 08c5 (byte 118a)
+    WTTCWX     D 08c6 (byte 118c)
+    WTTLCWX    D 08c7 (byte 118e)
+    WTTVQL     D 08c8 (byte 1190)
+    WTTVQT     D 08c9 (byte 1192)
+    WTTMXL     D 08ca (byte 1194)
+    WTTGDT     D 08cb (byte 1196)
+    WTTV34XL   D 08cc (byte 1198)
+    WTTCFSR    D 08cd (byte 119a)
+    WTT34FBR   D 08ce (byte 119c)
+    WTBPFQ     D 08cf (byte 119e)
+    WTBPON     D 08d0 (byte 11a0)
+    WTBPOFF    D 08d1 (byte 11a2)
+    WTBPPWR    D 08d2 (byte 11a4)
+    WTCBPFQ    D 08d3 (byte 11a6)
+    WTCBPON    D 08d4 (byte 11a8)
+    WTCBPOFF   D 08d5 (byte 11aa)
+    WTCBPPWR   D 08d6 (byte 11ac)
+    WTDTRMEH   D 08d7 (byte 11ae)
+    WTDTRMEL   D 08d8 (byte 11b0)
+    WTDTRMOD   D 08d9 (byte 11b2)
+    WTDTRMFD   D 08da (byte 11b4)
+    WTTBDWTD   D 08db (byte 11b6)
+    WTTMCNGT   D 08dc (byte 11b8)
+    WTTFCNGT   D 08dd (byte 11ba)
+    WTTDIDX    D 08de (byte 11bc)
+    WTTGNT     D 08df (byte 11be)
+    WTTDTWTX   D 08e0 (byte 11c0)
+    WTTRSV29   D 08e1 (byte 11c2)
+    WTTRSV30   D 08e2 (byte 11c4)
+    WTTRSV31   D 08e3 (byte 11c6)
+    WTTRSV32   D 08e4 (byte 11c8)
+    WTTRSV33   D 08e5 (byte 11ca)
+    WTTRSV34   D 08e6 (byte 11cc)
+    WTTRSV35   D 08e7 (byte 11ce)
+    WTTRSV36   D 08e8 (byte 11d0)
+    WTTRSV37   D 08e9 (byte 11d2)
+    WTTRSV38   D 08ea (byte 11d4)
+    WTTRSV39   D 08eb (byte 11d6)
+    WTTRSV40   D 08ec (byte 11d8)
+    WTTRSV41   D 08ed (byte 11da)
+    WTTRSV42   D 08ee (byte 11dc)
+    WTTRSV43   D 08ef (byte 11de)
+    WTTRSV44   D 08f0 (byte 11e0)
+    WTTRSV45   D 08f1 (byte 11e2)
+    WTTRSV46   D 08f2 (byte 11e4)
+    WTTRSV47   D 08f3 (byte 11e6)
+    WTTRSV48   D 08f4 (byte 11e8)
+    WTTRSV49   D 08f5 (byte 11ea)
+    WTTRSV50   D 08f6 (byte 11ec)
+    WTTRSV51   D 08f7 (byte 11ee)
+    WTTRSV52   D 08f8 (byte 11f0)
+    WTTRSV53   D 08f9 (byte 11f2)
+    WTTSAF_N   D 08fa (byte 11f4)
+    WTTSAF_X   D 08fb (byte 11f6)
+    WTTAANT    D 08fc (byte 11f8)
+    WTTAF3     D 08fd (byte 11fa)
+    WTTHDCON   D 08fe (byte 11fc)
+    WTTHDCOF   D 08ff (byte 11fe)
+    WTTFDCON   D 0900 (byte 1200)
+    WTTFDCOF   D 0901 (byte 1202)
+    WTTFSCON   D 0902 (byte 1204)
+    WTTFSCOF   D 0903 (byte 1206)
+    WTTA2DM    D 0904 (byte 1208)
+    WTTD2AM    D 0905 (byte 120a)
+    WTTTONM    D 0906 (byte 120c)
+    WTTTONX    D 0907 (byte 120e)
+    WTTDLST    D 0908 (byte 1210)
+    HIOCTL     D 0911 (byte 1222)
+    vio_ptr    D 0911 (byte 1222)
+    INPUTCTL   D 0912 (byte 1224)
+    SHACTIVE   D 0913 (byte 1226)
+    RFIFOPTR   D 0931 (byte 1262)
+    XFIFOPTR   D 0932 (byte 1264)
+    LOOPUSER   D 0933 (byte 1266)
+    LOOPOWNR   D 0934 (byte 1268)
+    PTRLOOP    D 0935 (byte 126a)
+    ADRRX      D 0936 (byte 126c)
+    ADRTX      D 0937 (byte 126e)
+    RXGET      D 0938 (byte 1270)
+    TXPUT      D 0939 (byte 1272)
+    LOOPMODE   D 093a (byte 1274)
+    RCVMCRH    D 093b (byte 1276)
+    RCVMASK    D 093c (byte 1278)
+    FILLER     D 093d (byte 127a)
+    RCVRPROC   D 093e (byte 127c)
+    FRAMECNT   D 093f (byte 127e)
+    FTOTMR     D 0940 (byte 1280)
+    FTOTINIT   D 0941 (byte 1282)
+    OLDRFCNT   D 0942 (byte 1284)
+    FIRST      D 0943 (byte 1286)
+    XFIFOFLG   D 0944 (byte 1288)
+    FORCE      D 0945 (byte 128a)
+    THIRD      D 0946 (byte 128c)
+    MODE       D 0947 (byte 128e)
+    NEXTTIME   D 0948 (byte 1290)
+    WAITFOR    D 0949 (byte 1292)
+    DUMMY      D 094a (byte 1294)
+    IIR_COPY   D 094b (byte 1296)
+    LSR_COPY   D 094c (byte 1298)
+    XADCNT     D 094d (byte 129a)
+    RADCNT     D 094e (byte 129c)
+    FRAMETIM   D 094f (byte 129e)
+    LOOPCNT    D 0950 (byte 12a0)
+    U_FIX_CY   D 0951 (byte 12a2)
+    UCY_PARM   D 0951 (byte 12a2)
+    U_VAR_CY   D 0952 (byte 12a4)
+    CHARSPFM   D 0953 (byte 12a6)
+    UXMIT_EN   D 0954 (byte 12a8)
+    FULL       D 0955 (byte 12aa)
+    UARTDL     D 0956 (byte 12ac)
+    UARTSCR    D 0957 (byte 12ae)
+    UARTMCR    D 0958 (byte 12b0)
+    UARTLCR    D 0959 (byte 12b2)
+    UARTMSR    D 095a (byte 12b4)
+    COPYFPTR   D 095b (byte 12b6)
+    CHARREAD   D 095c (byte 12b8)
+    XCNT       D 095d (byte 12ba)
+    XMTPTR     D 095e (byte 12bc)
+    PTR_PUTC   D 095f (byte 12be)
+    ADRXCHAR   D 0962 (byte 12c4)
+    PTR_GETC   D 0963 (byte 12c6)
+    RXSIZE     D 0964 (byte 12c8)
+    ADRRCHAR   D 0966 (byte 12cc)
+    ASYITCB    D 0967 (byte 12ce)
+    UITCBPTR   D 09dc (byte 13b8)
+    UXMITDS    D 09dc (byte 13b8)
+    DACGAINL   D 09e6 (byte 13cc)
+    DACCNTL    D 09e6 (byte 13cc)
+    DACGAINR   D 09e7 (byte 13ce)
+    FIRSTDAC   D 09e8 (byte 13d0)
+    PTR_PUTS   D 09f1 (byte 13e2)
+    muteitcb   D 09f2 (byte 13e4)
+    PCCB       D 09fb (byte 13f6)
+module MEIO0430 (MEIO0430.DSP)
+  I 0c67-0d18  meio_cod
+  D 0a80-0aa3  PDSEG  (bytes 1500)
+  task MEIO      type 0 fm AIC1   TCB byte 14f0 DDS byte 1500 stnd I 0c67 actv I 0c74
+    STANDBY    I 0c67
+    MAIN       I 0c74
+    MEIO_CMD   D 0a80 (byte 1500)
+    MEIODATA   D 0a81 (byte 1502)
+    FRAMECNT   D 0a83 (byte 1506)
+    ACI_LOW    D 0a84 (byte 1508)
+    ACI_HI     D 0a85 (byte 150a)
+    ACI_MERGE  D 0a86 (byte 150c)
+    MEIOCW3    D 0a87 (byte 150e)
+    MEIOCW4    D 0a88 (byte 1510)
+    MEIOVIO    D 0a89 (byte 1512)
+    MEIOTAIO   D 0a8a (byte 1514)
+    MEIOUART   D 0a8b (byte 1516)
+    CD_Request D 0a8c (byte 1518)
+    CD_State   D 0a8d (byte 151a)
+    CDmuteCtr  D 0a8e (byte 151c)
+    CDpupCtr   D 0a8f (byte 151e)
+    CouplerID  D 0a90 (byte 1520)
+    MUTE       D 0a91 (byte 1522)

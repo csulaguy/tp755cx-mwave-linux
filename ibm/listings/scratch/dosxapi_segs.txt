@@ -1,0 +1,89 @@
+DOSXAPI | Mwave Manager (c) Copyright IBM Corp. 1994, 1995
+imports: DOS16M, NELOAD, DOSXUTL, MWAGENTD
+seg1  CODE len=04bfe alloc=04bfe flags=0d00 exports=0
+seg2  CODE len=010c6 alloc=010c6 flags=0d00 exports=35
+    0130 DSPABILITIES
+    01a3 DSPALLOCATESEGMENT
+    0250 DSPCHANGECPF
+    02b1 DSPCHANGEDMA
+    0342 DSPCHANGEMODULESTATE
+    039d DSPCHANGETASKSTATE
+    03f8 DSPCONNECTGPC
+    046f DSPCONNECTIPC
+    04f8 DSPCONNECTITCB
+    055d DSPDISCONNECTIPC
+    05b2 DSPDISCONNECTGPC
+    0617 DSPDISCONNECTITCB
+    06af DSPFREEMODULE
+    0704 DSPFREESEGMENT
+    0759 DSPFREETASK
+    07ae DSPINIT
+    07fb DSPLABELTOADDRESS
+    0868 DSPLOADMODULE
+    0902 DSPLOADSEGMENT
+    09a9 DSPLOADTASK
+    0a7c DSPLOCKMEM
+    0b01 DSPMEMTRANSFER
+    0b76 DSPNAMETOMODULEHANDLE
+    0bd9 DSPNAMETOSEGMENTHANDLE
+    0c5c DSPNAMETOTASKHANDLE
+    0d49 DSPQUERYDSPINFO
+    0dbc DSPQUERYMANAGERINFO
+    0e0f DSPQUERYMISCINFO
+    0e88 DSPQUERYMODULEINFO
+    0efb DSPQUERYTASKINFO
+    0f6e DSPRESET
+    0fc3 DSPRUN
+    1018 DSPUNLOCKMEM
+    106d MWEVENTINIT
+    1085 MWLOADSCRIPT
+seg3  CODE len=01629 alloc=01629 flags=0d00 exports=0
+seg4  CODE len=00019 alloc=00019 flags=0c00 exports=0
+seg5  CODE len=00348 alloc=00348 flags=0d00 exports=0
+seg6  CODE len=001d9 alloc=001d9 flags=0d00 exports=0
+seg7  CODE len=0160b alloc=0160b flags=0d00 exports=0
+seg8  CODE len=004db alloc=004db flags=0d00 exports=0
+seg9  CODE len=00d08 alloc=00d08 flags=0d00 exports=0
+seg10 CODE len=0022f alloc=0022f flags=0d00 exports=0
+seg11 CODE len=00b7f alloc=00b7f flags=0d00 exports=0
+seg12 CODE len=00e36 alloc=00e36 flags=0d00 exports=0
+seg13 CODE len=0001d alloc=0001d flags=0c00 exports=0
+seg14 CODE len=00032 alloc=00032 flags=0c00 exports=0
+seg15 CODE len=0005d alloc=0005d flags=0d00 exports=0
+seg16 CODE len=00168 alloc=00168 flags=0d00 exports=0
+seg17 CODE len=001d9 alloc=001d9 flags=0d00 exports=0
+seg18 CODE len=000b2 alloc=000b2 flags=0d00 exports=0
+seg19 CODE len=0153b alloc=0153b flags=0d00 exports=0
+seg20 CODE len=00063 alloc=00063 flags=0d00 exports=0
+seg21 CODE len=00371 alloc=00371 flags=0d00 exports=0
+seg22 CODE len=003e6 alloc=003e6 flags=0d00 exports=0
+seg23 CODE len=00c72 alloc=00c72 flags=0d00 exports=0
+seg24 CODE len=02338 alloc=02338 flags=0d00 exports=0
+seg25 CODE len=00401 alloc=00401 flags=0d00 exports=0
+seg26 CODE len=0070d alloc=0070d flags=0d00 exports=0
+seg27 CODE len=00888 alloc=00888 flags=0d00 exports=0
+seg28 CODE len=00a44 alloc=00a44 flags=0d00 exports=0
+seg29 CODE len=006d0 alloc=006d0 flags=0d00 exports=0
+seg30 CODE len=00233 alloc=00233 flags=0c00 exports=0
+seg31 CODE len=018c8 alloc=018c8 flags=0d00 exports=0
+seg32 CODE len=0037f alloc=0037f flags=0d00 exports=0
+seg33 CODE len=00076 alloc=00076 flags=0d00 exports=0
+seg34 CODE len=001fc alloc=001fc flags=0d00 exports=0
+seg35 CODE len=00c1a alloc=00c1a flags=0d00 exports=0
+seg36 CODE len=009b1 alloc=009b1 flags=0d00 exports=0
+seg37 CODE len=00ae2 alloc=00ae2 flags=0d00 exports=0
+seg38 CODE len=00847 alloc=00847 flags=0d00 exports=0
+seg39 CODE len=03ae7 alloc=03ae7 flags=0d00 exports=0
+seg40 CODE len=0034d alloc=0034d flags=0d00 exports=0
+seg41 CODE len=019b1 alloc=019b1 flags=0d00 exports=0
+seg42 CODE len=00099 alloc=00099 flags=0d00 exports=0
+seg43 CODE len=005af alloc=005af flags=0d00 exports=0
+seg44 CODE len=01846 alloc=01846 flags=0d00 exports=0
+seg45 CODE len=00036 alloc=00036 flags=0c00 exports=0
+seg46 CODE len=01614 alloc=01614 flags=0d00 exports=0
+seg47 CODE len=0092c alloc=0092c flags=0d00 exports=0
+seg48 CODE len=01322 alloc=01322 flags=0d00 exports=0
+seg49 CODE len=0000a alloc=0000a flags=0c00 exports=0
+seg50 CODE len=00020 alloc=00020 flags=0c00 exports=0
+seg51 DATA len=08522 alloc=08522 flags=0d21 exports=0
+seg52 DATA len=00800 alloc=00800 flags=0c21 exports=0
