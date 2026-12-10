@@ -335,3 +335,11 @@ User verdict on the result: "sounds a FUCKTON better".
   mwdsp owns (it once powered the DSP off under a running mwtrk with live DMA; machine survived).
 - Verified by the user: test tones, WAV, and mpg123 play. Not done: mmap, capture, mixing
   several streams (esd could), synth + PCM at once (needs a DSP mixer task).
+
+### mwtrk-oss (2026-12-10)
+- mwtrk.c built with -DMWTRK_OSS: softsyn.h (mwwt's host mixer: 16-bit samples at 22050 Hz,
+  interpolation, release, held decay, vibrato, pitch bend, limiter) writes to OSS /dev/dsp.
+  Song clock = frames mixed; 0.25 s kept queued (GETODELAY). Up to 32 voices (default 24).
+- Shared code split out of syneng.h into mwcommon.h (MIDI parsing, sample index, GM map,
+  mixer state); syneng.h = DSP engine, softsyn.h = host engine, same function names.
+- P75: cnt.mid renders 31 s of audio in 5.9 s user CPU; live with UI ~30% CPU.

@@ -1,6 +1,11 @@
 /* mwtrk - tracker-style MIDI player and mixer for the Mwave DSP wavetable
  * synth (IBM SYN22K) on the ThinkPad 755. Text UI, no library dependencies.
  *
+ * Built with -DMWTRK_OSS it is mwtrk-oss: the same tracker, but IBM's samples
+ * are mixed on the CPU (softsyn.h) and played through OSS /dev/dsp, so it
+ * runs on any OSS device (mwdsp: 'mwpcmctl up'). The song clock is then the
+ * audio clock: events land on the 64-frame block they belong to.
+ *
  *   mwtrk [-x] [-n VOICES] [-m utf8|cp437|dec] [--nodsp] [FILE.MID | DIR]
  *
  * Display: UTF-8 box drawing by default (the Linux console is switched to
@@ -18,7 +23,13 @@
 #include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#ifdef MWTRK_OSS
+#include "softsyn.h"
+#define ENGINE "OSS /dev/dsp"
+#else
 #include "syneng.h"
+#define ENGINE "Mwave SYN22K"
+#endif
 
 #define VERSION "0.3"
 #define SYNCTL "/opt/mwave/syn/mwsynctl"
@@ -457,6 +468,12 @@ static long nrows;
 static int rowticks = 1;
 static long pos;
 static double songt, basewall, basesong;
+#ifdef MWTRK_OSS
+static unsigned long rendered;		/* frames mixed so far: the song clock */
+static double tnow(void) { return (double)rendered / RATE; }
+#else
+#define tnow now
+#endif
 static unsigned long cur_us = 500000;
 static int playing, paused, looping;
 static int speed = 100;
@@ -544,7 +561,7 @@ static void seek_to(double t)
 	}
 	pos = i;
 	songt = t;
-	basesong = t; basewall = now();
+	basesong = t; basewall = tnow();
 }
 
 static void transport_stop(void)
@@ -560,7 +577,7 @@ static void transport_play(void)
 	if (playing && !paused) { paused = 1; syn_release_chan(-1); syn_flush(); return; }
 	if (!playing && pos >= song.nev) seek_to(0);
 	playing = 1; paused = 0;
-	basewall = now(); basesong = songt;
+	basewall = tnow(); basesong = songt;
 }
 
 /* (re)load the song's instruments: voices must be silent while the buffer changes */
@@ -595,7 +612,7 @@ static void transport_tick(void)
 {
 	double t;
 	if (!playing || paused) return;
-	t = basesong + (now() - basewall) * speed / 100.0;
+	t = basesong + (tnow() - basewall) * speed / 100.0;
 	while (pos < song.nev && song.ev[pos].t <= t) {
 		struct mev *e = &song.ev[pos++];
 		int c = e->st & 15;
@@ -671,7 +688,7 @@ static void draw_menubar(void)
 	}
 	at(W - 26, 0, T_BARDIM); s_("mwtrk " VERSION);
 	put(cx + 1, 0, U_DOT, T_BARDIM);
-	at(cx + 3, 0, T_BARDIM); s_("Mwave SYN22K");
+	at(cx + 3, 0, T_BARDIM); s_(ENGINE);
 }
 
 /* a button made of glyphs or text */
@@ -867,9 +884,14 @@ static void draw_status(void)
 	fill(0, H - 1, W, 1, ' ', T_BAR);
 	at(1, H - 1, T_BAR);
 	if (msg[0] && now() - msgt < 6) pr("%.50s", msg);
+#ifdef MWTRK_OSS
+	else if (dspfd < 0) { at(1, H - 1, A(LRED, BLUE)); s_("no sound (--nodsp)"); }
+	else { at(1, H - 1, T_BARDIM); pr("%s  %lu notes", dsp_dev, notes_played); }
+#else
 	else if (!dsp_up) { at(1, H - 1, A(LRED, BLUE)); s_("no DSP (--nodsp)"); }
 	else if (errident) { at(1, H - 1, A(LRED, BLUE)); pr("DSP error %04x", errident); }
 	else { at(1, H - 1, T_BARDIM); pr("DSP running  %lu notes", notes_played); }
+#endif
 	x = W - 2;
 	for (i = 0; hint[i].k; i++) x -= strlen(hint[i].k) + strlen(hint[i].l) + 3;
 	for (i = 0; hint[i].k; i++) {
@@ -996,12 +1018,21 @@ static void help_dialog(void)
 static void about_dialog(void)
 {
 	static const char *l[] = {
+#ifdef MWTRK_OSS
+		"@mwtrk-oss " VERSION,
+		"MIDI player and mixer using IBM's Mwave",
+		"wavetable samples, for any OSS /dev/dsp.",
+		"",
+		"The CPU mixes the samples (22 kHz, up to 32",
+		"voices) and plays them through /dev/dsp.",
+#else
 		"@mwtrk " VERSION,
 		"MIDI player and mixer for the IBM Mwave DSP",
 		"wavetable synth (SYN22K) on the ThinkPad 755.",
 		"",
 		"The DSP does the synthesis. Instrument samples",
 		"stream from host memory by ISA bus-master DMA.",
+#endif
 		0 };
 	text_dialog("About", l);
 }
@@ -1117,6 +1148,11 @@ static void open_dialog(void)
 }
 
 /* ------------------------------------------------------------------ commands */
+#ifdef MWTRK_OSS
+static void relink_voices(int n) { syn_all_off(); nv = n; }
+#define VMAX 32
+#else
+#define VMAX 16
 static void relink_voices(int n)
 {
 	int i;
@@ -1131,6 +1167,7 @@ static void relink_voices(int n)
 	}
 	if (!syn_nodsp) dwr(sym("TASK.SYN22K.tcb"), (unsigned short)(0xaf + 0x174 * nv));
 }
+#endif
 
 static double bar_len(void) { return have_song ? 4.0 * cur_us / 1e6 : 2; }
 
@@ -1152,13 +1189,13 @@ static void command(int cmd)
 	case C_SOLO: solo = solo == sel ? -1 : sel; apply_mute(); break;
 	case C_UNMUTE: for (c = 0; c < 16; c++) user_mute[c] = 0; solo = -1; apply_mute(); break;
 	case C_RESETVOL: for (c = 0; c < 16; c++) set_chgain(c, 100); break;
-	case C_VOICES: relink_voices(nv >= 16 ? 4 : nv + 4); status("%d voices", nv); break;
+	case C_VOICES: relink_voices(nv >= VMAX ? 4 : nv + 4); status("%d voices", nv); break;
 	case C_VOLUP: set_master(gain + 0x7fff / 20); break;
 	case C_VOLDN: set_master(gain - 0x7fff / 20); break;
 	case C_TRUP: if (transpose < 12) { transpose++; if (have_song) { load_samples(); seek_to(songt); } } break;
 	case C_TRDN: if (transpose > -24) { transpose--; if (have_song) { load_samples(); seek_to(songt); } } break;
-	case C_SPUP: if (speed < 200) { basesong = songt; basewall = now(); speed += 5; } break;
-	case C_SPDN: if (speed > 25) { basesong = songt; basewall = now(); speed -= 5; } break;
+	case C_SPUP: if (speed < 200) { basesong = songt; basewall = tnow(); speed += 5; } break;
+	case C_SPDN: if (speed > 25) { basesong = songt; basewall = tnow(); speed -= 5; } break;
 	case C_CHARSET:
 		mode = (mode + 1) % 3;
 		if (on_console) { emit(mode == M_UTF8 ? "\033%G" : "\033%@"); set_utf8 = mode == M_UTF8; }
@@ -1282,12 +1319,34 @@ static void key(int k)
 
 static void onsig(int s) { (void)s; quit = 1; }
 
+#ifdef MWTRK_OSS
+static int dsp_ctl(const char *what) { (void)what; return 0; }
+/* keep LEAD seconds mixed ahead in the device; the song advances block by block */
+#define LEAD 0.25
+static double t0;
+static void pump(void)
+{
+	static short b[2 * BLOCK];
+	double q = dspfd >= 0 ? dsp_queued() : tnow() - (now() - t0);
+	int n = (int)((LEAD - q) * RATE / BLOCK), k;
+	if (n > 64) n = 64;
+	if (dspfd >= 0) { k = dsp_space() / (4 * BLOCK); if (n > k) n = k; }
+	while (n-- > 0) {
+		transport_tick();
+		syn_mix(b, BLOCK);
+		dsp_write(b, BLOCK);
+		rendered += BLOCK;
+	}
+}
+#else
 static int dsp_ctl(const char *what)
 {
 	char cmd[256];
 	sprintf(cmd, "%s %s %d", SYNCTL, what, (int)getpid());
 	return system(cmd);
 }
+#define pump transport_tick
+#endif
 
 int main(int argc, char **argv)
 {
@@ -1300,11 +1359,14 @@ int main(int argc, char **argv)
 		else if (!strcmp(argv[i], "-n") && i + 1 < argc) nv = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-d") && i + 1 < argc) dir = argv[++i];
 		else if (!strcmp(argv[i], "-s") && i + 1 < argc) symf = argv[++i];
+#ifdef MWTRK_OSS
+		else if (!strcmp(argv[i], "-o") && i + 1 < argc) dsp_dev = argv[++i];
+#endif
 		else if (!strcmp(argv[i], "-m") && i + 1 < argc) {
 			i++;
 			forced = !strcmp(argv[i], "cp437") ? M_CP437 : !strcmp(argv[i], "dec") ? M_DEC : M_UTF8;
 		} else if (argv[i][0] == '-') {
-			fprintf(stderr, "usage: mwtrk [-x] [-n VOICES] [-m utf8|cp437|dec] [--nodsp] [FILE.MID | DIR]\n");
+			fprintf(stderr, "usage: %s [-x] [-n VOICES] [-m utf8|cp437|dec] [--nodsp] [FILE.MID | DIR]\n", argv[0]);
 			return 2;
 		} else start = argv[i];
 	}
@@ -1312,6 +1374,14 @@ int main(int argc, char **argv)
 	tn = ttyname(0);
 	on_console = tn && (!strncmp(tn, "/dev/tty", 8) && tn[8] >= '0' && tn[8] <= '9');
 	on_console |= tn && !strncmp(tn, "/dev/vc/", 8);
+#ifdef MWTRK_OSS
+	if (nv < 4) nv = 4;
+	if (syn_init(symf, dir)) {
+		fprintf(stderr, "mwtrk-oss: %s%s\n", syn_err, dspfd < 0 && !syn_nodsp ? " (on the 755: mwpcmctl up)" : "");
+		return 1;
+	}
+	t0 = now();
+#else
 	if (!syn_nodsp) {
 		if (getuid()) { fprintf(stderr, "mwtrk: run as root (or --nodsp)\n"); return 1; }
 		fprintf(stderr, "Starting the Mwave DSP...\n");
@@ -1323,6 +1393,7 @@ int main(int argc, char **argv)
 		if (dsp_up) dsp_ctl("down");
 		return 1;
 	}
+#endif
 	/* TrackPoint: on the console, read the PS/2 port directly if gpm isn't holding it */
 	if (on_console && !getenv("MWTRK_NOPS2")) {
 		psfd = open("/dev/psaux", O_RDONLY | O_NONBLOCK);
@@ -1343,12 +1414,17 @@ int main(int argc, char **argv)
 		double tn2;
 		int wait = 30;
 		handle_winch();
+#ifdef MWTRK_OSS
+		wait = 20;
+#else
 		if (playing && !paused && pos < song.nev) {
 			double dt = (song.ev[pos].t - (basesong + (now() - basewall) * speed / 100.0)) * 100.0 / speed;
 			wait = dt <= 0 ? 0 : dt * 1000 < 30 ? (int)(dt * 1000) : 30;
 		}
+#endif
+		pump();
 		k = getkey(wait);
-		transport_tick();
+		pump();
 		while (k) {
 			key(k);
 			if (quit) break;
@@ -1360,9 +1436,12 @@ int main(int argc, char **argv)
 			for (c = 0; c < 16; c++) vu[c] = vu[c] > d ? vu[c] - d : 0;
 			lastvu = tn2;
 		}
-		if (tn2 - lastdraw > 0.07) { draw_all(); present(); lastdraw = tn2; }
+		if (tn2 - lastdraw > 0.07) { pump(); draw_all(); present(); lastdraw = tn2; }
 	}
 	syn_all_off();
+#ifdef MWTRK_OSS
+	dsp_drop();
+#endif
 	term_off();
 	if (psfd >= 0) close(psfd);
 	if (dsp_up) { fprintf(stderr, "Stopping the Mwave DSP...\n"); dsp_ctl("down"); }
