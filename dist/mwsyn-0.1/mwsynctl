@@ -12,6 +12,9 @@ ME=${2:-$PPID}
 cd $D || exit 1
 case "$1" in
 up)
+  if grep -q '^mwdsp ' /proc/modules; then
+    echo "mwsynctl: /dev/dsp (mwdsp) owns the DSP; run 'mwpcmctl down' first"; exit 1
+  fi
   if [ -f $LOCK ]; then
     O=`cat $LOCK`
     if [ "$O" != "$ME" ] && kill -0 "$O" 2>/dev/null; then

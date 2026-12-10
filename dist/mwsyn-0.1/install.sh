@@ -7,9 +7,11 @@ cd `dirname $0`
 [ -d /opt/mwave/samples ] || echo "warning: /opt/mwave/samples (IBM instrument WAVs) not found"
 make -C src
 mkdir -p /opt/mwave/syn
-for f in mwprobe mwplay mwpeek mwdmat mwsyn mwtrk mwdma.o; do rm -f /opt/mwave/syn/$f; cp src/$f /opt/mwave/syn/; done
-cp dsp/syni.img dsp/syni.sym /opt/mwave/syn/
+for f in mwprobe mwplay mwpeek mwdmat mwsyn mwtrk mwplayoss mwdma.o mwdsp.o; do rm -f /opt/mwave/syn/$f; cp src/$f /opt/mwave/syn/; done
+cp dsp/syni.img dsp/syni.sym dsp/play.img dsp/play.sym /opt/mwave/syn/
 install -m 755 mwsynctl /opt/mwave/syn/mwsynctl
+install -m 755 mwpcmctl /usr/local/sbin/mwpcmctl
+ln -sf /opt/mwave/syn/mwplayoss /usr/local/bin/mwplayoss
 install -m 755 mwmidi /usr/local/bin/mwmidi
 ln -sf /opt/mwave/syn/mwtrk /usr/local/bin/mwtrk
 echo "installed: mwmidi FILE.MID [VOICES] [VOLUME%]   and   mwtrk [FILE.MID | DIR]"

@@ -1,0 +1,52 @@
+#!/bin/sh
+# mwpcmctl up|down|status - OSS /dev/dsp + /dev/mixer on the Mwave DSP (mwdsp module).
+# up:   load the DSP's playback chain (OS, board/codec init, CDDAC000 on a host-fed ring),
+#       then soundcore + mwdsp. The wavetable synth (mwmidi/mwtrk) can't run while this is up.
+# down: unload mwdsp (fails while a program has /dev/dsp open) and power the DSP off.
+D=/opt/mwave/syn
+SYM=$D/play.sym
+LOG=/tmp/mwpcmctl.log
+LOCK=/var/run/mwsyn.owner
+[ `id -u` = 0 ] || { echo "mwpcmctl: run as root"; exit 1; }
+cd $D || exit 1
+s() { awk -v n="$1" '$1==n {print $2}' $SYM; }
+case "$1" in
+up)
+  if grep -q '^mwdsp ' /proc/modules; then echo "mwpcmctl: already up"; exit 0; fi
+  if [ -f $LOCK ] && kill -0 "`cat $LOCK`" 2>/dev/null; then
+    echo "mwpcmctl: the wavetable synth is running (pid `cat $LOCK`); quit it first"; exit 1
+  fi
+  for p in `pidof mwtrk mwsyn 2>/dev/null`; do echo "mwpcmctl: a synth player (pid $p) is running; quit it first"; exit 1; done
+  # the synth's sample DMA must be off before the DSP is reloaded
+  [ -x ./mwdmat ] && ./mwdmat mask >/dev/null 2>&1
+  ok=0
+  for try in 1 2 3; do
+    ./mwprobe --on >/dev/null
+    ./mwplay 0x4e30 $D/play.img $SYM --meio 0000,00ff --hold -q > $LOG 2>&1
+    if grep -q "CDDAC000 linked" $LOG && ! grep -q "ERRIDENT 0*[1-9a-f]\|STOPPED" $LOG; then ok=1; break; fi
+    ./mwprobe --off >/dev/null 2>&1; sleep 1
+  done
+  [ $ok = 1 ] || { echo "mwpcmctl: DSP setup failed, see $LOG"; exit 1; }
+  sync
+  grep -q '^soundcore ' /proc/modules || modprobe soundcore 2>/dev/null || insmod soundcore || exit 1
+  insmod $D/mwdsp.o io=0x4e30 ring=0x`s RES.RING` ringsz=0x`s RES.RING.size` vgpc=0x`s RES.VGPC` \
+    firstdac=0x`s MWBI0401.FIRSTDAC` >> $LOG 2>&1 || { echo "mwpcmctl: insmod mwdsp failed, see $LOG and dmesg"; ./mwprobe --off >/dev/null 2>&1; exit 1; }
+  chmod 666 /dev/dsp /dev/mixer 2>/dev/null
+  echo "mwpcmctl: /dev/dsp and /dev/mixer are up"
+  ;;
+down)
+  # Only ever power off a DSP that /dev/dsp owns: turning it off under the synth while its
+  # sample DMA is live can hang the machine.
+  if ! grep -q '^mwdsp ' /proc/modules; then echo "mwpcmctl: not up (DSP left alone)"; exit 0; fi
+  rmmod mwdsp || { echo "mwpcmctl: /dev/dsp or /dev/mixer is in use; close the program first"; exit 1; }
+  if [ -f $LOCK ] && kill -0 "`cat $LOCK`" 2>/dev/null; then echo "mwpcmctl: synth owns the DSP now; left on"; exit 0; fi
+  ./mwprobe --off >/dev/null 2>&1
+  sync
+  echo "mwpcmctl: down"
+  ;;
+status)
+  grep -q '^mwdsp ' /proc/modules && echo "up: `grep '^mwdsp ' /proc/modules`" || echo "down"
+  dmesg | grep mwdsp | tail -2
+  ;;
+*) echo "usage: mwpcmctl up|down|status"; exit 2;;
+esac
