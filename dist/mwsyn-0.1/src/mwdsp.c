@@ -62,7 +62,9 @@ MODULE_PARM(link, "i");
 MODULE_PARM(synvgpc, "i");
 
 #define OUTRATE 44100
-#define MIRROR 8192		/* bytes of the second half kept equal to the first */
+/* The whole second half is kept equal to the first, so a late timer tick has
+ * the full half (~93 ms) before the DSP's pointer leaves mirrored data. */
+#define MIRROR half
 #define LEAD 8192		/* bytes to stay ahead of the DSP (~46 ms) */
 #define KFRAMES 16384		/* kernel buffer, 44.1 kHz stereo frames (~370 ms) */
 #define KMASK (KFRAMES - 1)
@@ -100,6 +102,8 @@ static unsigned half, w;			/* ring half size, host write offset (bytes) */
 static unsigned long outframes;			/* frames put into the ring (data + silence) */
 static unsigned long dataframes;		/* frames of application data put into the ring */
 static unsigned long underruns, overruns;
+static unsigned long lastj, maxgap, late;	/* timer lateness, in jiffies */
+
 static int idle_ticks;
 
 /* format */
@@ -165,6 +169,12 @@ static void feed_tick(unsigned long d)
 		}
 		if (k == 8) pos -= half;
 	}
+	{
+		unsigned long gap = jiffies - lastj;
+		if (lastj && gap > maxgap) maxgap = gap;
+		if (lastj && gap >= 4) late++;
+		lastj = jiffies;
+	}
 	ahead = (w + half - pos) % half;
 	if (ahead > LEAD + 4096) {			/* the DSP passed us: start again just ahead of it */
 		w = (pos + 64) % half;
@@ -211,8 +221,9 @@ static void start(void)
 	save_flags(f); cli();
 	dwr(vgpc + 4, (unsigned short)ring);
 	w = 0;
-	for (i = 0; i < LEAD; i += sizeof z) put_ring(z, sizeof z);	/* silence ahead of the DSP */
+	for (i = 0; i < half; i += sizeof z) put_ring(z, sizeof z);	/* the whole ring silent */
 	w = 0;
+	lastj = 0;
 	idle_ticks = 0;
 	closing = 0;
 	running = 1;
@@ -521,5 +532,6 @@ void cleanup_module(void)
 	unregister_sound_mixer(mix_unit);
 	unregister_sound_dsp(dsp_unit);
 	vfree(kbuf);
-	printk(KERN_INFO "mwdsp: unloaded (%lu underruns, %lu ring resyncs)\n", underruns, overruns);
+	printk(KERN_INFO "mwdsp: unloaded (%lu underruns, %lu ring resyncs, %lu late ticks, longest %lu jiffies)\n",
+	       underruns, overruns, late, maxgap);
 }
