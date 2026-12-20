@@ -70,6 +70,33 @@ covered by it; see the copyright notice above and `NOTICE.md`.
 
 ## Install
 
+### The easy way: the Debian package (no compiling)
+
+`dist/deb/mwsyn_0.1-1_i386.deb` in the repository has everything built and ready: the programs, the kernel
+modules for Debian woody's 2.2.20 kernel, the DSP images and IBM's 569 wavetable samples. It's for **Debian
+woody (3.0) with its stock 2.2.20 kernel**. On another distribution or kernel you're on your own: build from
+source (below).
+
+Copy the `.deb` to the ThinkPad (FTP, a CD or another PC: it's 6 MB, too big for a floppy), then as root:
+
+    dpkg -i mwsyn_0.1-1_i386.deb
+    /etc/init.d/mwave start          # or reboot: it starts at every boot
+
+Or with apt: put the `.deb` and `dist/deb/Packages.gz` in one directory, say `/root/mwave-apt`, then
+
+    echo 'deb file:/root/mwave-apt ./' >> /etc/apt/sources.list
+    apt-get update
+    apt-get install mwsyn
+
+`apt-get remove mwsyn` takes it off again (`--purge` also deletes its caches and the boot links).
+The package installs to `/opt/mwave` (programs, modules, DSP images, samples), `/usr/bin`, `/usr/sbin/mwpcmctl`
+and `/etc/init.d/mwave`, and replaces what an earlier `sh install.sh` put in `/usr/local`.
+
+The package is built by `dist/mkdeb.sh`, which compiles everything with woody's own gcc 2.95 and
+kernel-headers-2.2.20 in a woody chroot that `dist/mkwoody.sh` builds from archive.debian.org.
+
+### From source
+
     sh install.sh          # as root, on the 755 (after "IBM files" above): builds,
                            # installs to /opt/mwave/syn, /usr/local/bin,
                            # /usr/local/sbin, /etc/init.d/mwave

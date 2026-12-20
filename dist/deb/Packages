@@ -1,0 +1,23 @@
+Package: mwsyn
+Version: 0.1-1
+Section: non-free/sound
+Priority: optional
+Architecture: i386
+Depends: libc6 (>= 2.2.4), modutils
+Installed-Size: 7784
+Maintainer: csulaguy <108566271+csulaguy@users.noreply.github.com>
+Filename: ./mwsyn_0.1-1_i386.deb
+Size: 5973320
+MD5sum: 5ef14cfd5607fb55ab449857af842aac
+Description: sound for the IBM Mwave DSP (ThinkPad 755CD/CE/CV/CX)
+ Drives the Mwave DSP of the ThinkPad 755CD, 755CE, 755CV and 755CX directly,
+ without IBM's Mwave manager, on the Debian woody kernel 2.2.20:
+  - /dev/dsp and /dev/mixer (OSS PCM playback)
+  - /dev/sequencer, /dev/music, /dev/midi00: a MIDI port played by the DSP's
+    wavetable synth with IBM's 569 instrument samples
+  - mwtrk, a tracker-style MIDI player, and command-line players
+ Started at boot by /etc/init.d/mwave (touch /etc/mwave.noboot to stop that).
+ .
+ Includes IBM's wavetable samples and DSP code, which are IBM's property and
+ not covered by this package's license: see /usr/share/doc/mwsyn/copyright.
+

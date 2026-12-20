@@ -17,12 +17,17 @@ all the same base machine with the same Mwave DSP sound (the letters mean
 CD-ROM, the screen or the processor, not different sound hardware), so this
 works on any of them. Developed and tested on a 755CX.
 
-**Start here:** [`dist/mwsyn-0.1/README.md`](dist/mwsyn-0.1/README.md) (install
-and use), or the ready package `dist/mwsyn-0.1.tar.gz`.
+**Install:** on Debian woody, the ready-built package
+[`dist/deb/mwsyn_0.1-1_i386.deb`](dist/deb/mwsyn_0.1-1_i386.deb): `dpkg -i` it, or add it as an apt source and
+`apt-get install mwsyn`. No compiling: it carries the programs, the kernel modules for woody's 2.2.20 kernel,
+the DSP images and IBM's 569 wavetable samples. Other distributions (Slackware and the rest): you're mostly on
+your own, build from source. Details and use: [`dist/mwsyn-0.1/README.md`](dist/mwsyn-0.1/README.md); source
+package `dist/mwsyn-0.1.tar.gz`.
 
 | Path | What |
 |---|---|
-| `dist/mwsyn-0.1/` | the installable package: sources, DSP images, install script, boot script |
+| `dist/deb/` | the Debian package (`mwsyn_0.1-1_i386.deb`) and its apt index; `dist/mkdeb.sh` and `dist/mkwoody.sh` build it |
+| `dist/mwsyn-0.1/` | the source package: sources, DSP images, install script, boot script |
 | `mwtools/` | the C sources (kernel modules, daemon, players, test tools) |
 | `loader/` | IBM `.DSP` module parser and the linker (`mwlink.py`) that builds DSP memory images |
 | `mwdev/` | `mwdos`: runs IBM's Mwave Developers Toolkit (DSP assembler, C compiler, linker) headless in DOSBox |
