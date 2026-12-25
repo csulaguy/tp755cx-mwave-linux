@@ -436,3 +436,21 @@ the last letter, szdd.py guesses it from the extension).
   came from the DSP's OPL3 emulation (FM22OPL3).
 - MIDIMAP.CFG is the standard Windows MIDI Mapper file; MWWTTBL*.DLL is the modem country table.
   IBM's program-to-sample map is still not found (next places: MWSYNTH.DLL, Win95 MIDI32).
+
+## 2026-12-25: IBM's OS/2 Mwave stack, unpacked (for our own OS/2 driver)
+Saved in ibm/pccbbs/: mwo224-1/2.exe (2.24 OS/2 disks, already here), mwaudos2.exe (OS/2 Audio disk),
+mwmidos2.exe (OS/2 MIDI package, a zip), mwavefix.exe (a Windows 3.1 patch, despite the NE stub).
+Unpack: Sydex images with x86dos + fat12.py, then `tools/is3x.py DEST *.LIB` (mwmidos2 is a plain zip).
+- **Hardware side (card disk):** MWBD0400.SYS (board, 6 KB), MEIO0430.SYS (codec/mixer, 31 KB),
+  plus the same DSP OS files we load on Linux (MWOS2780, INIX0430, MWBI0401, MEIO0430.DSP).
+- **Manager:** MWAVEDD.SYS (10 KB PDD) + MWAVEDM.EXE (ring-3 DSP manager, 83 KB) + MWAVE.DLL/MWDMOS2.DLL
+  API, started by MWSTART.EXE. VDDs for DOS sessions: MWAVEVDD, MWAGWVDD, MWIOVDD (SB/OPL in MWGAMES).
+- **MMPM/2:** the Audio disk is a VSD, not an audio PDD: DLL/MWAVEVSD.DLL (88 KB) with its DSP set
+  (STP/STR players and recorders 11/22/44 kHz, MIXERxx, INTxxxx rate converters, SYN22K wavetable,
+  MPEGA = MPEG audio decode on the DSP, REVERB, TONECNTL).
+- **MIDI package:** IBM's 569 samples (same as ours) + MWSYNTH.INI / MWSYNTH.BAS (program -> sample map,
+  full and basic sets) + MIDIMAP.FUL/BAS.
+- mwavefix README confirms the >16 MB failure: ISA bus-master DMA reaches only the first 16 MB; "most
+  often shows itself as the inability to play sound". Prime suspect for the 755CX where IBM's OS/2
+  driver is silent but our Linux driver plays (ours keeps DMA memory low). OS/2 answer: DevHlp VMAlloc
+  with VMDHA_16M (Warp 3+), not AllocPhys (which hands out the top of memory first).

@@ -1,0 +1,46 @@
+
+IBM ThinkPad                                            May 21, 1997
+Mwave MIDI Sample Diskettes for OS/2
+Diskettes number 2 to 6 are common with Windows 3.1/95/NT.
+Version 2.30
+==========================================================
+
+What These Diskettes Do
+-----------------------
+There are six diskettes supporting the Mwave MIDI features.
+Mwave MIDI software and its sound data are included in these
+diskettes.
+
+Supported Models
+----------------
+The following ThinkPad models are equipped with the Mwave features:
+
+    - ThinkPad 755CD, 755CDV, 755CE, 755CSE, 755CV, 755CX
+    - ThinkPad 760C, 760CD, 760E, 760ED, 760XD
+
+Summary of Changes
+------------------
+Where: <n.nn>  Diskette version (for example, 1.00 means Version 1.00)
+        (New)  New function or enhancement
+        (Fix)  Correction to existing function
+        (Restriction)  Remaining restriction
+
+<2.30>
+ - (Restriction)
+        To obtain sound, some games may require the SET BLASTER
+        statement, which includes a T3 parameter,
+        in the CONFIG.SYS file.
+
+Installation Guide
+------------------
+For the MIDI Sound Data (Sample Files).
+1. Open the OS/2 command prompt.
+2. Insert the number-1 diskette into the diskette drive.
+3. Type A:SETUP and press Enter.
+4. Follow the instructions on the screen.
+5. Remove the diskette and restart the system.
+
+Trademarks
+----------
+IBM, ThinkPad, OS/2, and Mwave are trademarks of IBM Corporation.
+Microsoft and Windows are trademarks of Microsoft Corporation.
