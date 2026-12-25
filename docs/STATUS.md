@@ -454,3 +454,7 @@ Unpack: Sydex images with x86dos + fat12.py, then `tools/is3x.py DEST *.LIB` (mw
   often shows itself as the inability to play sound". Prime suspect for the 755CX where IBM's OS/2
   driver is silent but our Linux driver plays (ours keeps DMA memory low). OS/2 answer: DevHlp VMAlloc
   with VMDHA_16M (Warp 3+), not AllocPhys (which hands out the top of memory first).
+- The pccbbs index has **no >16 MB fix for OS/2** (only mwavefix.exe, Windows 3.1). OS/2 items for Mwave:
+  mwo224-1/2, mwaudos2, mwmidos2 (and its parts), mwnotos2 (2.24 suspend/resume fix: replaces
+  \MWAVEOS2\BIN\MWNOTOS2.EXE, whose locked DDE4.MSG blocked suspend; saved here), mwos2aud (OS/2 2.1x only,
+  not Warp), uttp1os2/uttp2os2 (ThinkPad Utility Features 4.14a for OS/2).
